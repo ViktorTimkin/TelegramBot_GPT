@@ -29,9 +29,7 @@ public class Bot_GPT extends TelegramLongPollingBot {
 			try {
 				sendTextMessage(chatId, generateResponse(chatText));
 			} catch (OpenAIError e) {
-				sendTextMessage(chatId,
-						"Произошла ошибка при взаимодействии с ChatGPT. Пожалуйста, попробуйте еще раз позже.");
-				e.printStackTrace();
+				handleError(chatId, e);
 			}
 
 		}
@@ -59,5 +57,10 @@ public class Bot_GPT extends TelegramLongPollingBot {
 		} catch (TelegramApiException e) {
 			e.printStackTrace();
 		}
+	}
+	// метод для обработки ошибок. в отдельный класс?
+	public void handleError(Long chatId, OpenAIError e) {
+		sendTextMessage(chatId,"Произошла ошибка при взаимодействии с ChatGPT. Пожалуйста, попробуйте еще раз позже.");
+		e.printStackTrace();
 	}
 }
