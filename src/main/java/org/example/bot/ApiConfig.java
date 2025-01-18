@@ -1,18 +1,33 @@
 package org.example.bot;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Properties;
+
 public class ApiConfig {
-	private static final String TOKEN_BOT = "***REMOVED***";
-	private static final String NAME_BOT = "VProChatBot";
-	private static final String KEY_OPEN_AI = "***REMOVED***" ;// "***REMOVED***";
+    private static final Properties properties = new Properties();
 
-	public static String getTokenBot() {
-		return TOKEN_BOT;
-	}
+    static {
+        try (InputStream input = ApiConfig.class.getClassLoader().getResourceAsStream("application.properties")) {
+            if (input == null) {
+                throw new RuntimeException("Файл конфигурации 'application.properties' не найден в classpath");
+            }
+            properties.load(input);
+        } catch (IOException e) {
+            throw new RuntimeException("не удалось загрузить файл конфигурации");
+        }
+    }
 
-	public static String getNameBot() {
-		return NAME_BOT;
-	}
-	public static String getKeyOpenAi(){
-		return KEY_OPEN_AI;
+    public static String getKeyOpenAi() {
+        return properties.getProperty("openai.api.key");
+    }
+
+    public static String getTokenBot() {
+        return properties.getProperty("telegram.bot.token");
+    }
+
+    public static String getNameBot() {
+        return properties.getProperty("telegram.bot.username");
+
 	}
 }

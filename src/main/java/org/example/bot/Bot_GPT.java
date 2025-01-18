@@ -41,7 +41,7 @@ public class Bot_GPT extends TelegramLongPollingBot {
 				ChatMessage.toSystemMessage("Задай вопрос"),
 				ChatMessage.toUserMessage(userText)
 		);
-		// запрос чата, пока 3.5 возможно нужно дработать до 4 версии
+		// запрос чата, пока 3.5 возможно нужно доработать до 4 версии
 		ChatRequest request = ChatRequest.builder().model("gpt-3.5-turbo").messages(chatMessages).build();
 		return openAI.createChatCompletion(request).get(0).getMessage().getContent(); //создание завершающего чата
     }
