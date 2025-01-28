@@ -4,6 +4,8 @@ import com.cjcrafter.openai.OpenAI;
 import com.cjcrafter.openai.chat.ChatMessage;
 import com.cjcrafter.openai.chat.ChatRequest;
 import com.cjcrafter.openai.exception.OpenAIError;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Update;
@@ -13,6 +15,7 @@ import java.util.List;
 
 public class Bot_GPT extends TelegramLongPollingBot {
 	private final OpenAI openAI = new OpenAI(ApiConfig.getKeyOpenAi());
+	private final Logger logger = LoggerFactory.getLogger(Bot_GPT.class);
 	@Override
 	public String getBotToken() {
 		return ApiConfig.getTokenBot();
@@ -36,14 +39,22 @@ public class Bot_GPT extends TelegramLongPollingBot {
 	}
 	// метод отвечающий за генерацию ответов
     public String generateResponse (String userText) throws OpenAIError {
-		// это сообщение будет хранить системное сообщение и сообщение юзера
-		List<ChatMessage> chatMessages = List.of(
-				ChatMessage.toSystemMessage("Задай вопрос"),
-				ChatMessage.toUserMessage(userText)
-		);
-		// запрос чата, пока 3.5 возможно нужно доработать до 4 версии
-		ChatRequest request = ChatRequest.builder().model("gpt-3.5-turbo").messages(chatMessages).build();
-		return openAI.createChatCompletion(request).get(0).getMessage().getContent(); //создание завершающего чата
+		try {
+			// это сообщение будет хранить системное сообщение и сообщение юзера
+			List<ChatMessage> chatMessages = List.of(
+					ChatMessage.toSystemMessage("С тебя вопрос, с меня ответ"),
+					ChatMessage.toUserMessage(userText)
+			);
+			// запрос чата, пока 3.5 возможно нужно доработать до 4 версии
+			ChatRequest request = ChatRequest.builder()
+					.model("gpt-3.5-turbo")
+					.messages(chatMessages)
+					.build();
+			return openAI.createChatCompletion(request).get(0).getMessage().getContent(); //создание завершающего чата
+		} catch (Exception e) {
+			logger.error("Ошибка при вызове OpenAI API", e);
+			return "Произошла ошибка при взаимодействии с OpenAI.";
+		}
     }
 
 

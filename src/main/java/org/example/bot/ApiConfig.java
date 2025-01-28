@@ -28,6 +28,6 @@ public class ApiConfig {
 
     public static String getNameBot() {
         return properties.getProperty("telegram.bot.username");
-
 	}
+
 }
