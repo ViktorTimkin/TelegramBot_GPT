@@ -1,9 +1,10 @@
 package org.example.bot;
+import com.unfbx.chatgpt.OpenAiClient;
+import com.unfbx.chatgpt.entity.chat.BaseMessage;
+import com.unfbx.chatgpt.entity.chat.ChatCompletion;
+import com.unfbx.chatgpt.entity.chat.ChatCompletionResponse;
 
-
-import com.theokanning.openai.completion.chat.ChatCompletionRequest;
-import com.theokanning.openai.completion.chat.ChatMessage;
-import com.theokanning.openai.service.OpenAiService;
+import com.unfbx.chatgpt.entity.chat.Message;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
@@ -11,13 +12,13 @@ import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
-import java.time.Duration;
-import java.util.List;
-
+import java.util.Collections;
 
 public class Bot_GPT extends TelegramLongPollingBot {
 
-    private final OpenAiService openAiService = new OpenAiService(ApiConfig.getKeyOpenAi(), Duration.ofSeconds(30));
+    private final OpenAiClient openAiClient = OpenAiClient.builder()
+            .apiKey(ApiConfig.getKeyOpenAi())
+            .build();
     private final Logger logger = LoggerFactory.getLogger(Bot_GPT.class);
 
     @Override
@@ -65,19 +66,25 @@ public class Bot_GPT extends TelegramLongPollingBot {
     // Метод, отвечающий за генерацию ответов
     public String generateResponse(String userText) {
         try {
-            List<ChatMessage> chatMessages = List.of(
-                    new ChatMessage("user", userText)
-            ); // "Ответ не более 350 токенов." +
-            ChatCompletionRequest request = ChatCompletionRequest.builder()
-                    .model("gpt-4o-mini") //gpt-4  // gpt-3.5-turbo-0125 // //gpt-4o
-                    .messages(chatMessages)
+            // Создаём сообщение пользователя
+            Message userMessage = Message.builder()
+                    .role(BaseMessage.Role.USER)
+                    .content(userText)
+                    .build();
+
+            // Создаём запрос
+            ChatCompletion request = ChatCompletion.builder()
+                    .model("gpt-4o-mini") // gpt-4o
+                    .messages(Collections.singletonList(userMessage))
                     .maxTokens(400)
                     .build();
-            return openAiService.createChatCompletion(request).getChoices().getFirst().getMessage().getContent();
+
+            // Отправляем запрос и получаем ответ
+            ChatCompletionResponse response = openAiClient.chatCompletion(request);
+            return response.getChoices().getFirst().getMessage().getContent();
         } catch (Exception e) {
-            logger.error("Ошибка при вызове OpenAI API", e); //
+            logger.error("Ошибка при вызове OpenAI API", e);
             return "Произошла ошибка при взаимодействии с OpenAI либо бот отключен";
         }
     }
 }
-

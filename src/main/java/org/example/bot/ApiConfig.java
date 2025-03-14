@@ -1,7 +1,11 @@
 package org.example.bot;
 
+import org.jetbrains.annotations.NotNull;
+
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Collections;
+import java.util.List;
 import java.util.Properties;
 
 public class ApiConfig {
@@ -18,8 +22,9 @@ public class ApiConfig {
         }
     }
 
-    public static String getKeyOpenAi() {
-        return properties.getProperty("openai.api.key");
+    public static @NotNull List<String> getKeyOpenAi() {
+        String key = properties.getProperty("openai.api.key", "");
+        return Collections.singletonList(key);
     }
 
     public static String getTokenBot() {
