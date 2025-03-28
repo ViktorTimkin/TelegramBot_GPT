@@ -74,7 +74,7 @@ public class Bot_GPT extends TelegramLongPollingBot {
 
             // Создаём запрос
             ChatCompletion request = ChatCompletion.builder()
-                    .model("gpt-4o-mini") // gpt-4o
+                    .model("gpt-4o") //  //gpt-4o-mini
                     .messages(Collections.singletonList(userMessage))
                     .maxTokens(400)
                     .build();
