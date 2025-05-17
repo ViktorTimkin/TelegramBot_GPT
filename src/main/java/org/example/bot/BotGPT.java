@@ -14,12 +14,15 @@ import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import java.util.Collections;
 
-public class Bot_GPT extends TelegramLongPollingBot {
+/**
+ * Класс обрабатывающий сообщения пользователей и возвращающий сгенерированые ответы от OpenAI
+ */
+public class BotGPT extends TelegramLongPollingBot {
 
     private final OpenAiClient openAiClient = OpenAiClient.builder()
             .apiKey(ApiConfig.getKeyOpenAi())
             .build();
-    private final Logger logger = LoggerFactory.getLogger(Bot_GPT.class);
+    private final Logger logger = LoggerFactory.getLogger(BotGPT.class);
 
     @Override
     public String getBotUsername() {
@@ -31,7 +34,11 @@ public class Bot_GPT extends TelegramLongPollingBot {
         return ApiConfig.getTokenBot();
     }
 
-    // Метод, отвечающий за отправку сообщений
+    /**
+     * Метод отвечающий за отправку сообщений в телегу
+     * @param chatId - идетефикатор чата
+     * @param text - текст сообщения
+     */
     public void sendTextMessage(Long chatId, String text) {
         SendMessage message = new SendMessage();
         message.setChatId(chatId.toString());
@@ -44,12 +51,21 @@ public class Bot_GPT extends TelegramLongPollingBot {
         }
     }
 
-    // Метод для обработки ошибок
+    /**
+     * Метод для обработки ошибок
+     *
+     * @param chatId - идентификатор чата
+     * @param e - исключение вызывающее ошибку
+     */
     public void handleError(Long chatId, Exception e) {
         sendTextMessage(chatId, "Произошла ошибка при взаимодействии с ChatGPT. Пожалуйста, попробуйте еще раз позже.");
         logger.error("Ошибка: ", e);
     }
 
+    /**
+     * Обработчик входящих обновлений от телеги
+     * @param update - объект обновления, который содержит сообщение пользователя
+     */
     @Override
     public void onUpdateReceived(Update update) {
         if (update.hasMessage() && update.getMessage().hasText()) {
@@ -63,23 +79,25 @@ public class Bot_GPT extends TelegramLongPollingBot {
         }
     }
 
-    // Метод, отвечающий за генерацию ответов
+    /**
+     * Метод, отвечающий за генерацию ответов
+     *
+     * @param userText - сообщение от пользователя
+     * @return возвращает сгенерированный ответ
+     */
     public String generateResponse(String userText) {
         try {
-            // Создаём сообщение пользователя
             Message userMessage = Message.builder()
                     .role(BaseMessage.Role.USER)
-                    .content(userText)
+                    .content(userText + "≤400 токенов")
                     .build();
 
-            // Создаём запрос
             ChatCompletion request = ChatCompletion.builder()
-                    .model("gpt-4o") //  //gpt-4o-mini
+                    .model("gpt-4o") //gpt-4o-mini? или gpt-4.5?
                     .messages(Collections.singletonList(userMessage))
                     .maxTokens(400)
                     .build();
 
-            // Отправляем запрос и получаем ответ
             ChatCompletionResponse response = openAiClient.chatCompletion(request);
             return response.getChoices().getFirst().getMessage().getContent();
         } catch (Exception e) {

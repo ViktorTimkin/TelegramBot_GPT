@@ -8,6 +8,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Properties;
 
+/**
+ * Класс который загружает и предоставляет доступ к данным из application.properties
+ */
+
 public class ApiConfig {
     private static final Properties properties = new Properties();
 
@@ -21,8 +25,8 @@ public class ApiConfig {
             throw new RuntimeException("не удалось загрузить файл конфигурации");
         }
     }
-
-    public static @NotNull List<String> getKeyOpenAi() {
+    @NotNull
+    public static List<String> getKeyOpenAi() {
         String key = properties.getProperty("openai.api.key", "");
         return Collections.singletonList(key);
     }
