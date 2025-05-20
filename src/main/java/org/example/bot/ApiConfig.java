@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Properties;
 
 /**
- * Класс который загружает и предоставляет доступ к данным из application.properties
+ * Класс, который загружает и предоставляет доступ к данным из application.properties
  */
 
 public class ApiConfig {

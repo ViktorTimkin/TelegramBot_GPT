@@ -13,9 +13,11 @@ import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import java.util.Collections;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
- * Класс обрабатывающий сообщения пользователей и возвращающий сгенерированые ответы от OpenAI
+ * Основной класс обрабатывающий сообщения пользователей и возвращающий сгенерированные ответы от OpenAI
  */
 public class BotGPT extends TelegramLongPollingBot {
 
@@ -34,9 +36,45 @@ public class BotGPT extends TelegramLongPollingBot {
         return ApiConfig.getTokenBot();
     }
 
+
+    /**
+     * Обработчик входящих обновлений от телеги
+     * @param update - объект обновления, который содержит сообщение пользователя
+     */
+    @Override
+    public void onUpdateReceived(Update update) {
+        ExecutorService executorService = Executors.newFixedThreadPool(4);
+        ImageAnalyze image = new ImageAnalyze();
+
+        if (update.hasMessage()) {
+            org.telegram.telegrambots.meta.api.objects.Message message = update.getMessage();
+            Long chatId = message.getChatId();
+            if (update.hasMessage()){
+                sendTextMessage(chatId, generateResponse(message.getText()));
+            }
+            if (update.getMessage().hasPhoto()) {
+                System.out.println("PHOTO DEBUG: " + message.getPhoto());
+                // сначала надо отправить сообщение чтобы выйграть время
+                sendTextMessage(chatId, "Изображение получено. Выполняется анализ...");
+
+                // нужно запустить параллельно отдельный поток?
+                // несколько потоков?
+                executorService.submit(() -> {
+                    try {
+                        String result = image.analyzeImage(update.getMessage());
+                        sendTextMessage(chatId, generateResponse(result));
+                    } catch (Exception e) {
+                        handleError(chatId, e);
+                    }
+                });
+            }
+        }
+
+    }
+
     /**
      * Метод отвечающий за отправку сообщений в телегу
-     * @param chatId - идетефикатор чата
+     * @param chatId - идентификатор чата
      * @param text - текст сообщения
      */
     public void sendTextMessage(Long chatId, String text) {
@@ -60,23 +98,6 @@ public class BotGPT extends TelegramLongPollingBot {
     public void handleError(Long chatId, Exception e) {
         sendTextMessage(chatId, "Произошла ошибка при взаимодействии с ChatGPT. Пожалуйста, попробуйте еще раз позже.");
         logger.error("Ошибка: ", e);
-    }
-
-    /**
-     * Обработчик входящих обновлений от телеги
-     * @param update - объект обновления, который содержит сообщение пользователя
-     */
-    @Override
-    public void onUpdateReceived(Update update) {
-        if (update.hasMessage() && update.getMessage().hasText()) {
-            Long chatId = update.getMessage().getChatId();
-            String chatText = update.getMessage().getText();
-            try {
-                sendTextMessage(chatId, generateResponse(chatText));
-            } catch (Exception e) {
-                handleError(chatId, e);
-            }
-        }
     }
 
     /**
