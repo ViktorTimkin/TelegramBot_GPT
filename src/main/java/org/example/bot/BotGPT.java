@@ -44,7 +44,7 @@ public class BotGPT extends TelegramLongPollingBot {
     @Override
     public void onUpdateReceived(Update update) {
         ExecutorService executorService = Executors.newFixedThreadPool(4);
-        ImageAnalyze image = new ImageAnalyze();
+        ImageAnalyze image = new ImageAnalyze(this);
 
         if (update.hasMessage()) {
             org.telegram.telegrambots.meta.api.objects.Message message = update.getMessage();
@@ -110,7 +110,7 @@ public class BotGPT extends TelegramLongPollingBot {
         try {
             Message userMessage = Message.builder()
                     .role(BaseMessage.Role.USER)
-                    .content(userText + "≤400 токенов")
+                    .content(userText) // + "≤400 токенов"
                     .build();
 
             ChatCompletion request = ChatCompletion.builder()
