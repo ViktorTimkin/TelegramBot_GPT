@@ -81,6 +81,7 @@ public class BotGPT extends TelegramLongPollingBot {
         SendMessage message = new SendMessage();
         message.setChatId(chatId.toString());
         message.setText(text);
+        message.setParseMode("Markdown");
 
         try {
             execute(message);
@@ -116,7 +117,7 @@ public class BotGPT extends TelegramLongPollingBot {
             ChatCompletion request = ChatCompletion.builder()
                     .model("gpt-4o") //gpt-4o-mini? или gpt-4.5?
                     .messages(Collections.singletonList(userMessage))
-                    .maxTokens(400)
+                    //.maxTokens(400)
                     .build();
 
             ChatCompletionResponse response = openAiClient.chatCompletion(request);

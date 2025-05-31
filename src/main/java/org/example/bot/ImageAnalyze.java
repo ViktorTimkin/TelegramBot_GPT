@@ -1,6 +1,10 @@
 package org.example.bot;
 
-import okhttp3.*;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.MediaType;
+import okhttp3.Response;
 import org.json.JSONObject;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.methods.GetFile;
@@ -17,7 +21,8 @@ import java.util.Base64;
 import java.util.List;
 
 /**
- * ImageAnalyze - класс отвечающий за обработку изображений в сообщениях
+ * Класс отвечает за обработку фото/изображений, полученных от пользователей в Telegram.
+ * Полученные изображения отправляются на анализ в OpenAI.
  */
 
 public class ImageAnalyze {
@@ -28,70 +33,102 @@ public class ImageAnalyze {
         this.bot = bot;
     }
 
-    // Общий метод который будет получать фото, (читать?) и отправлять его ИИ.
+    /**
+     * Основной метод обрабатывает сообщение с изображением:
+     * загружает фото с серверов телеграмма и отправляет его в OpenAI.
+     *
+     * @param message - сообщение содержащее изображение
+     * @return ответ от OpenAI в текстовом формате
+     * @throws TelegramApiException - если произошла ошибка при работе с Telegram API
+     * @throws IOException          - если произошла ошибка при загрузке изображения или отправке запроса в OpenAI
+     */
     public String analyzeImage(Message message) throws TelegramApiException, IOException {
-        ImageData imageData = downloadPhotoFromTelegram(message);
+        ImageData imageData = downloadPhoto(message);
         return callGPTWithImage(imageData.stream, imageData.filename);
 
     }
 
-    // надо получить фото телеграмму\загрузить
-    private ImageData downloadPhotoFromTelegram(Message message) throws TelegramApiException, IOException {
+    /**
+     * Загружает фотографию с серверов телеграмма по ID, извлечённому из сообщения.
+     *
+     * @param message - сообщение содержащее изображение
+     * @return объект {@link ImageData} содержащий поток изображения и имя файла
+     * @throws TelegramApiException - если не удалось получить файл через Telegram API
+     * @throws IOException          - сли возникла ошибка при загрузке изображения по URL
+     */
+    private ImageData downloadPhoto(Message message) throws TelegramApiException, IOException {
         String fileId = extractPhotoFileId(message);
         GetFile getFile = new GetFile(fileId);
         File telegramFile = bot.execute(getFile);
 
-        //Теперь нужно получить filePath и обратиться к серверу телеги через url
+        //теперь нужно получить filePath и обратиться к серверу телеги через url
         String filePath = telegramFile.getFilePath();
         String urlPath = "https://api.telegram.org/file/bot" + ApiConfig.getTokenBot() + "/" + filePath;
 
-        // получаем имя из пути
-        String filename = filePath.substring(filePath.lastIndexOf('/') + 1);
+        String filename = filePath.substring(filePath.lastIndexOf('/') + 1); //имя формируем из пути
         InputStream inputStream = new URL(urlPath).openStream();
         return new ImageData(inputStream, filename);
-        //return new URL(urlPath).openStream(); // вариант обработки на лету без сохранения файла поэтому метод возвращает InputStream, а не String
-
     }
 
-    // метод проверяющий наличие фотки. нужно выявить id файла и предать дальше
-    // Похоже при отправке фото телеграмм генерирует несколько версий изображения
+    /**
+     * Вспомогательный метод для downloadPhoto выявляющий id наиболее качественной
+     * версии изображения из сообщения
+     *
+     * @param message - сообщение телеграмма
+     * @return - id варианта фото
+     * @throws IllegalArgumentException - если фотография в сообщении отсутствует
+     */
     private String extractPhotoFileId(Message message) {
         List<PhotoSize> photo = message.getPhoto();
         if (photo == null || photo.isEmpty()) {
-            throw new  IllegalArgumentException ("В сообщении отсутствует фотография.");
+            throw new IllegalArgumentException("В сообщении отсутствует фотография.");
         }
         PhotoSize bestQuality = photo.getLast();
         return bestQuality.getFileId();
     }
 
-    // Здесь буду собирать HTTP запрос и передавать стрим в OpenAi
+    /**
+     * Сборка HTTP запроса изображения и отправка его в OpenAI
+     *
+     * @param stream   - поток изображения
+     * @param filename имя файла
+     * @return - текстовый ответ от OpenAI
+     * @throws IOException - если произошла ошибка при работе с сетью или потоками
+     */
+
     private String callGPTWithImage(InputStream stream, String filename) throws IOException {
         OkHttpClient okHttpClient = new OkHttpClient();
         String mimeType = URLConnection.guessContentTypeFromName(filename);
         if (mimeType == null) {
             mimeType = "image/jpeg";
         }
-        try (stream) { // нужно было закрыть ресурсы
+        try (stream) {
             String base64Image = Base64.getEncoder().encodeToString(stream.readAllBytes());
+
             String json = """
-                {
-                  "model": "gpt-4o",
-                  "messages": [
                     {
-                      "role": "user",
-                      "content": [
-                        { "type": "text", "text": "Что изображено на этом фото?" },
+                      "model": "gpt-4o",
+                      "messages": [
                         {
-                          "type": "image_url",
-                          "image_url": {
-                            "url": "data:%s;base64,%s"
-                          }
+                          "role": "user",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "Что изображено на этом фото?"
+                            },
+                            {
+                              "type": "image_url",
+                              "image_url": {
+                                "url": "data:%s;base64,%s"
+                              }
+                            }
+                          ]
                         }
-                      ]
+                      ],
+                      "max_tokens": 400
                     }
-                  ]
-                }
-                """.formatted(mimeType, base64Image);
+                    """.formatted(mimeType, base64Image);
+
             RequestBody body = RequestBody.create(MediaType.get("application/json"), json);
             Request request = new Request.Builder()
                     .url("https://api.openai.com/v1/chat/completions")
@@ -101,7 +138,7 @@ public class ImageAnalyze {
 
             try (Response response = okHttpClient.newCall(request).execute()) {
                 if (!response.isSuccessful()) {
-                    throw new IOException("Ошибка чата GPT" + response);
+                    throw new IOException("Ошибка чата GPT: " + response.code() + " - " + response.message());
                 }
                 String responseBody = response.body().string();
                 JSONObject obj = new JSONObject(responseBody);
@@ -113,6 +150,12 @@ public class ImageAnalyze {
         }
     }
 
+
+    /**
+     * Вспомогательный класс для хранения потока и имени файла
+     * @param stream - поток данных изображения
+     * @param filename - имя файла
+     */
     private record ImageData(InputStream stream, String filename) {
     }
 }
