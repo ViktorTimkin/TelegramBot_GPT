@@ -26,6 +26,8 @@ public class BotGPT extends TelegramLongPollingBot {
             .apiKey(ApiConfig.getKeyOpenAi())
             .build();
     private final Logger logger = LoggerFactory.getLogger(BotGPT.class);
+    private final ExecutorService executorService = Executors.newFixedThreadPool(4);
+    private final ImageAnalyze image = new ImageAnalyze(this);
 
     @Override
     public String getBotUsername() {
@@ -45,29 +47,29 @@ public class BotGPT extends TelegramLongPollingBot {
      */
     @Override
     public void onUpdateReceived(Update update) {
-        ExecutorService executorService = Executors.newFixedThreadPool(4);
-        ImageAnalyze image = new ImageAnalyze(this);
+        if (!update.hasMessage()) {
+            return;
+        }
 
-        if (update.hasMessage()) {
-            org.telegram.telegrambots.meta.api.objects.Message message = update.getMessage();
-            Long chatId = message.getChatId();
+        var message = update.getMessage();
+        Long chatId = message.getChatId();
 
-            if (message.hasPhoto()) {
-                System.out.println("PHOTO DEBUG: " + message.getPhoto());
-                sendTextMessage(chatId, "Изображение получено. Выполняется анализ...");
+        if (message.hasPhoto()) {
+            logger.info("PHOTO DEBUG: {}", message.getPhoto());
+            sendTextMessage(chatId, "Изображение получено. Выполняется анализ...");
 
-                executorService.submit(() -> {
-                    try {
-                        String result = image.analyzeImage(message);
-                        sendTextMessage(chatId, result); // ВАЖНО: сюда не надо дополнительно пускать через generateResponse(result)!
-                    } catch (Exception e) {
-                        handleError(chatId, e);
-                    }
-                });
-            } else if (message.hasText()) {
-                // только если текст
-                sendTextMessage(chatId, generateResponse(message.getText()));
-            }
+            executorService.submit(() -> {
+                try {
+                    String result = image.analyzeImage(message);
+                    sendTextMessage(chatId, result);
+                } catch (Exception e) {
+                    handleError(chatId, e);
+                }
+            });
+            return;
+        }
+        if (message.hasText()) {
+            sendTextMessage(chatId, generateResponse(message.getText()));
         }
     }
 
@@ -116,12 +118,11 @@ public class BotGPT extends TelegramLongPollingBot {
                     .build();
 
             ChatCompletion request = ChatCompletion.builder()
-                    .model("gpt-4o") //gpt-4o-mini? или gpt-4.5?
+                    .model("gpt-4o")
                     .messages(Collections.singletonList(userMessage))
                     .build();
 
-            System.out.println("Запрос к OpenAI:");
-            System.out.println(request);
+            logger.info("Запрос к OpenAI: {}", request);
             ChatCompletionResponse response = openAiClient.chatCompletion(request);
             return response.getChoices().getFirst().getMessage().getContent();
         } catch (Exception e) {

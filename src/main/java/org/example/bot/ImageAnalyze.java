@@ -33,9 +33,16 @@ public class ImageAnalyze {
 
     private final TelegramLongPollingBot bot;
     private final Logger log = LoggerFactory.getLogger(ImageAnalyze.class);
+    private final OkHttpClient okHttpClient;
 
     public ImageAnalyze(TelegramLongPollingBot bot) {
         this.bot = bot;
+        HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
+        logging.setLevel(HttpLoggingInterceptor.Level.BASIC); //BODY
+
+        this.okHttpClient = new OkHttpClient.Builder()
+                .addInterceptor(logging)
+                .build();
     }
 
     /**
@@ -111,12 +118,7 @@ public class ImageAnalyze {
      * @throws IOException - если произошла ошибка при работе с сетью или потоками
      */
     private String sendToOpenAIImage(byte[] imageBytes, String filename, String userText) throws IOException {
-        HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
-        logging.setLevel(HttpLoggingInterceptor.Level.BODY);
         MediaType mediaType = MediaType.parse("application/json");
-        OkHttpClient okHttpClient = new OkHttpClient.Builder()
-                .addInterceptor(logging)
-                .build();
 
         String mimeType = URLConnection.guessContentTypeFromName(filename);
         if (mimeType == null) {
@@ -167,12 +169,14 @@ public class ImageAnalyze {
             String responseBody = response.body().string();
             JSONObject obj = new JSONObject(responseBody);
 
-            return obj.getJSONArray("choices")
+            String content = obj.getJSONArray("choices")
                     .getJSONObject(0)
                     .getJSONObject("message")
                     .getString("content");
-        }
 
+            log.info("Успешный ответ от OpenAI");
+            return content;
+        }
     }
 
     /**
