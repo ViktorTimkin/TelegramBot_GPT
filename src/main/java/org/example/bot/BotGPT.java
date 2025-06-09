@@ -1,4 +1,5 @@
 package org.example.bot;
+
 import com.unfbx.chatgpt.OpenAiClient;
 import com.unfbx.chatgpt.entity.chat.BaseMessage;
 import com.unfbx.chatgpt.entity.chat.ChatCompletion;
@@ -39,6 +40,7 @@ public class BotGPT extends TelegramLongPollingBot {
 
     /**
      * Обработчик входящих обновлений от телеги
+     *
      * @param update - объект обновления, который содержит сообщение пользователя
      */
     @Override
@@ -49,33 +51,32 @@ public class BotGPT extends TelegramLongPollingBot {
         if (update.hasMessage()) {
             org.telegram.telegrambots.meta.api.objects.Message message = update.getMessage();
             Long chatId = message.getChatId();
-            if (update.hasMessage()){
-                sendTextMessage(chatId, generateResponse(message.getText()));
-            }
-            if (update.getMessage().hasPhoto()) {
+
+            if (message.hasPhoto()) {
                 System.out.println("PHOTO DEBUG: " + message.getPhoto());
-                // сначала надо отправить сообщение чтобы выйграть время
                 sendTextMessage(chatId, "Изображение получено. Выполняется анализ...");
 
-                // нужно запустить параллельно отдельный поток?
-                // несколько потоков?
                 executorService.submit(() -> {
                     try {
-                        String result = image.analyzeImage(update.getMessage());
-                        sendTextMessage(chatId, generateResponse(result));
+                        String result = image.analyzeImage(message);
+                        sendTextMessage(chatId, result); // ВАЖНО: сюда не надо дополнительно пускать через generateResponse(result)!
                     } catch (Exception e) {
                         handleError(chatId, e);
                     }
                 });
+            } else if (message.hasText()) {
+                // только если текст
+                sendTextMessage(chatId, generateResponse(message.getText()));
             }
         }
-
     }
+
 
     /**
      * Метод отвечающий за отправку сообщений в телегу
+     *
      * @param chatId - идентификатор чата
-     * @param text - текст сообщения
+     * @param text   - текст сообщения
      */
     public void sendTextMessage(Long chatId, String text) {
         SendMessage message = new SendMessage();
@@ -94,7 +95,7 @@ public class BotGPT extends TelegramLongPollingBot {
      * Метод для обработки ошибок
      *
      * @param chatId - идентификатор чата
-     * @param e - исключение вызывающее ошибку
+     * @param e      - исключение вызывающее ошибку
      */
     public void handleError(Long chatId, Exception e) {
         sendTextMessage(chatId, "Произошла ошибка при взаимодействии с ChatGPT. Пожалуйста, попробуйте еще раз позже.");
@@ -111,15 +112,16 @@ public class BotGPT extends TelegramLongPollingBot {
         try {
             Message userMessage = Message.builder()
                     .role(BaseMessage.Role.USER)
-                    .content(userText) // + "≤400 токенов"
+                    .content(userText)
                     .build();
 
             ChatCompletion request = ChatCompletion.builder()
                     .model("gpt-4o") //gpt-4o-mini? или gpt-4.5?
                     .messages(Collections.singletonList(userMessage))
-                    //.maxTokens(400)
                     .build();
 
+            System.out.println("Запрос к OpenAI:");
+            System.out.println(request);
             ChatCompletionResponse response = openAiClient.chatCompletion(request);
             return response.getChoices().getFirst().getMessage().getContent();
         } catch (Exception e) {
