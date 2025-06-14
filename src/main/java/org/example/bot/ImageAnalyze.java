@@ -148,7 +148,7 @@ public class ImageAnalyze {
                       ]
                     }
                   ],
-                  "max_tokens": 400
+                  "max_tokens": 1000
                 }
                 """.formatted(escapeJson(userText), mimeType, base64Image);
 
