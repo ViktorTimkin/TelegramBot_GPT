@@ -1,6 +1,5 @@
 package org.example.bot;
 
-
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
@@ -25,7 +24,7 @@ import java.util.Base64;
 import java.util.List;
 
 /**
- * Класс отвечает за обработку фото/изображений, полученных от пользователей в Telegram.
+ * Класс отвечает за обработку фото/изображений, полученных от пользователя.
  * Полученные изображения отправляются на анализ в OpenAI.
  */
 
@@ -64,11 +63,11 @@ public class ImageAnalyze {
     }
 
     /**
-     * Загружает фотографию с серверов телеграмма по ID, извлечённому из сообщения.
+     * Загружает фотографию с серверов телеграмма по id, извлечённому из сообщения.
      *
      * @param message - сообщение содержащее изображение
      * @return объект {@link ImageData} содержащий массив байтов изображения и имя файла
-     * @throws TelegramApiException - если не удалось получить файл через Telegram API
+     * @throws TelegramApiException - если не удалось получить файл через телеграмм
      * @throws IOException          - если возникла ошибка при загрузке изображения по URL
      */
     private ImageData downloadPhoto(Message message) throws TelegramApiException, IOException {
@@ -76,12 +75,12 @@ public class ImageAnalyze {
         GetFile getFile = new GetFile(fileId);
         File telegramFile = bot.execute(getFile);
 
-        //теперь нужно получить filePath и обратиться к серверу телеги через url
+        //теперь нужно получить как то filePath и обратиться к серверу телеги через url
         String filePath = telegramFile.getFilePath();
 
-        // может поменять на рандом?
-        String urlPath = "https://api.telegram.org/file/bot" + ApiConfig.getTokenBot() + "/" + filePath;
 
+        String urlPath = "https://api.telegram.org/file/bot" + ApiConfig.getTokenBot() + "/" + filePath;
+        // может поменять на рандом?
         String filename = filePath.substring(filePath.lastIndexOf('/') + 1); //имя формируем из пути
         try (InputStream inputStream = new URL(urlPath).openStream()) {
             byte[] imageByte = inputStream.readAllBytes();
@@ -115,17 +114,16 @@ public class ImageAnalyze {
      * Сборка HTTP запроса изображения и отправка его в OpenAI
      *
      * @param imageBytes - массив байтов изображения
-     * @param filename   имя файла
-     * @return - текстовый ответ от OpenAI
+     * @param filename - имя файла
+     * @return текстовый ответ от OpenAI
      * @throws IOException - если произошла ошибка при работе с сетью или потоками
      */
     private String sendToOpenAIImage(byte[] imageBytes, String filename, String userText) throws IOException {
-        MediaType mediaType = MediaType.parse("application/json");
 
         String mimeType = URLConnection.guessContentTypeFromName(filename);
         if (mimeType == null) {
             mimeType = "image/jpeg";
-            log.warn("Не удалось определить MIME тип по имени файла '{}', используем jpeg/png по умолчанию", filename);
+            log.warn("Не удалось определить MIME тип по имени файла '{}'", filename);
         }
 
         String base64Image = Base64.getEncoder().encodeToString(imageBytes);
@@ -156,6 +154,7 @@ public class ImageAnalyze {
 
         log.info("OpenAI JSON: {}", json);
 
+        MediaType mediaType = MediaType.parse("application/json");
         RequestBody body = RequestBody.create(mediaType, json);
         Request request = new Request.Builder()
                 .url("https://api.openai.com/v1/chat/completions")
@@ -197,7 +196,7 @@ public class ImageAnalyze {
     /**
      * Вспомогательный класс для хранения потока и имени файла
      *
-     * @param bytes    - массив байтов изображения
+     * @param bytes - массив байтов изображения
      * @param filename - имя файла
      */
     private record ImageData(byte[] bytes, String filename) {

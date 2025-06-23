@@ -1,11 +1,7 @@
 package org.example.bot;
 
 import com.unfbx.chatgpt.OpenAiClient;
-import com.unfbx.chatgpt.entity.chat.BaseMessage;
-import com.unfbx.chatgpt.entity.chat.ChatCompletion;
-import com.unfbx.chatgpt.entity.chat.ChatCompletionResponse;
-
-import com.unfbx.chatgpt.entity.chat.Message;
+import com.unfbx.chatgpt.entity.chat.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
@@ -17,17 +13,20 @@ import java.util.Collections;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+
 /**
- * Основной класс обрабатывающий сообщения пользователей и возвращающий сгенерированные ответы от OpenAI
+ * Главный класс телеграмм бота на основе TelegramLongPollingBot.
+ * Отвечает за получение обновлений от телеги, отправку текстовых сообщений и генерацию ответов от OpenAI.
  */
 public class BotGPT extends TelegramLongPollingBot {
 
     private final OpenAiClient openAiClient = OpenAiClient.builder()
             .apiKey(ApiConfig.getKeyOpenAi())
             .build();
+    private final ExecutorService executor = Executors.newFixedThreadPool(4);
+    private final Handlers handlers = new Handlers(this, executor);
     private final Logger logger = LoggerFactory.getLogger(BotGPT.class);
-    private final ExecutorService executorService = Executors.newFixedThreadPool(4);
-    private final ImageAnalyze image = new ImageAnalyze(this);
+
 
     @Override
     public String getBotUsername() {
@@ -39,46 +38,22 @@ public class BotGPT extends TelegramLongPollingBot {
         return ApiConfig.getTokenBot();
     }
 
-
     /**
-     * Обработчик входящих обновлений от телеги
+     * Метод, вызываемый телеграммным API при получении нового обновления.
+     * Вся обработка в классе {@link Handlers}.
      *
-     * @param update - объект обновления, который содержит сообщение пользователя
+     * @param update - объект обновления от телеги
      */
     @Override
     public void onUpdateReceived(Update update) {
-        if (!update.hasMessage()) {
-            return;
-        }
-
-        var message = update.getMessage();
-        Long chatId = message.getChatId();
-
-        if (message.hasPhoto()) {
-            logger.info("PHOTO DEBUG: {}", message.getPhoto());
-            sendTextMessage(chatId, "Изображение получено. Выполняется анализ...");
-
-            executorService.submit(() -> {
-                try {
-                    String result = image.analyzeImage(message);
-                    sendTextMessage(chatId, result);
-                } catch (Exception e) {
-                    handleError(chatId, e);
-                }
-            });
-            return;
-        }
-        if (message.hasText()) {
-            sendTextMessage(chatId, generateResponse(message.getText()));
-        }
+        handlers.handleUpdate(update);
     }
 
-
     /**
-     * Метод отвечающий за отправку сообщений в телегу
+     * Отправляет текстовое сообщение в чат.
      *
      * @param chatId - идентификатор чата
-     * @param text   - текст сообщения
+     * @param text - текст, который нужно отправить
      */
     public void sendTextMessage(Long chatId, String text) {
         SendMessage message = new SendMessage();
@@ -94,21 +69,10 @@ public class BotGPT extends TelegramLongPollingBot {
     }
 
     /**
-     * Метод для обработки ошибок
+     * Отправляет запрос к OpenAI на генерацию текста и возвращает ответ.
      *
-     * @param chatId - идентификатор чата
-     * @param e      - исключение вызывающее ошибку
-     */
-    public void handleError(Long chatId, Exception e) {
-        sendTextMessage(chatId, "Произошла ошибка при взаимодействии с ChatGPT. Пожалуйста, попробуйте еще раз позже.");
-        logger.error("Ошибка: ", e);
-    }
-
-    /**
-     * Метод, отвечающий за генерацию ответов
-     *
-     * @param userText - сообщение от пользователя
-     * @return возвращает сгенерированный ответ
+     * @param userText - текст пользователя
+     * @return ответ сгенерированный OpenAI;
      */
     public String generateResponse(String userText) {
         try {
@@ -123,11 +87,12 @@ public class BotGPT extends TelegramLongPollingBot {
                     .build();
 
             logger.info("Запрос к OpenAI: {}", request);
+
             ChatCompletionResponse response = openAiClient.chatCompletion(request);
             return response.getChoices().getFirst().getMessage().getContent();
         } catch (Exception e) {
             logger.error("Ошибка при вызове OpenAI API", e);
-            return "Произошла ошибка при взаимодействии с OpenAI либо бот отключен";
+            return "Произошла ошибка при взаимодействии с OpenAI либо бот отключен.";
         }
     }
 }
