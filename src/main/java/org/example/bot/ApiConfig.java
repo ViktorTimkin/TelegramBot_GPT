@@ -39,4 +39,8 @@ public class ApiConfig {
         return properties.getProperty("telegram.bot.username");
 	}
 
+    public static String getGoogleKey() {return properties.getProperty("google.api.key");}
+
+    public static String getGoogleCx() {return  properties.getProperty("google.search.cx");}
+
 }
