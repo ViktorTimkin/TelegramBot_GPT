@@ -25,6 +25,7 @@ public class ApiConfig {
             throw new RuntimeException("не удалось загрузить файл конфигурации");
         }
     }
+
     @NotNull
     public static List<String> getKeyOpenAi() {
         String key = properties.getProperty("openai.api.key", "");
@@ -37,10 +38,14 @@ public class ApiConfig {
 
     public static String getNameBot() {
         return properties.getProperty("telegram.bot.username");
-	}
+    }
 
-    public static String getGoogleKey() {return properties.getProperty("google.api.key");}
+    public static String getGoogleKey() {
+        return properties.getProperty("google.api.key");
+    }
 
-    public static String getGoogleCx() {return  properties.getProperty("google.search.cx");}
+    public static String getGoogleCx() {
+        return properties.getProperty("google.search.cx");
+    }
 
 }

@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.meta.api.objects.Message;
 import org.telegram.telegrambots.meta.api.objects.Update;
 
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 
 /**
@@ -17,6 +18,7 @@ public class Handlers {
     private final ExecutorService executor;
     private final ImageAnalyze imageAnalyze;
     private final AudioTranscriptions audioTranscriptions;
+    private final WebSearch webSearch;
     private static final Logger logger = LoggerFactory.getLogger(Handlers.class);
 
     public Handlers(BotGPT bot, ExecutorService executor) {
@@ -24,6 +26,7 @@ public class Handlers {
         this.executor = executor;
         this.imageAnalyze = new ImageAnalyze(bot);
         this.audioTranscriptions = new AudioTranscriptions(bot);
+        this.webSearch = new WebSearch(bot);
     }
 
     /**
@@ -84,19 +87,26 @@ public class Handlers {
     }
 
     /**
-     * Обрабатывает обычное текстовое сообщение.
+     * Обрабатывает текстовое сообщение.
      *
      * @param chatId - ID чата
      * @param text - текст введённый пользователем
      */
     private void handleText(Long chatId, String text) {
         try {
-            String response = bot.generateResponse(text);
-            bot.sendTextMessage(chatId, response);
+            if (RequestClassifier.isActualInfoRequest(text)) {
+                List<String>searchResults = webSearch.search(text);
+                String userTestAndRef = bot.generateResponseWithSearch(text, searchResults);
+                bot.sendTextMessage(chatId, userTestAndRef);
+            } else {
+                String response = bot.generateResponse(text);
+                bot.sendTextMessage(chatId, response);
+            }
         } catch (Exception e) {
             handleError(chatId, e);
         }
     }
+
 
     /**
      * Обрабатывает ошибку, возникшую во время обработки запроса.

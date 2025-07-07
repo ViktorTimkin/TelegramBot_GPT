@@ -25,7 +25,7 @@ public class WebSearch {
     private final OkHttpClient okHttpClient;
     private static final Logger logger = LoggerFactory.getLogger(WebSearch.class);
 
-    public WebSearch()  {
+    public WebSearch(BotGPT bot)  {
         HttpLoggingInterceptor loggingInterceptor = new HttpLoggingInterceptor();
         loggingInterceptor.setLevel(HttpLoggingInterceptor.Level.BASIC);
         okHttpClient = new OkHttpClient.Builder()
@@ -50,7 +50,7 @@ public class WebSearch {
 
                 String body = response.body().string();
                 JSONObject json = new JSONObject(body);
-                JSONArray items = new JSONArray("items");
+                JSONArray items = json.optJSONArray("items");
                 if (items.isEmpty()) {
                     return List.of("По запросу ничего не найдено");
                 }

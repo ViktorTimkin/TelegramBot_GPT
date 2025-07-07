@@ -10,8 +10,10 @@ import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.stream.Collectors;
 
 
 /**
@@ -93,6 +95,30 @@ public class BotGPT extends TelegramLongPollingBot {
         } catch (Exception e) {
             logger.error("Ошибка при вызове OpenAI API", e);
             return "Произошла ошибка при взаимодействии с OpenAI либо бот отключен.";
+        }
+    }
+
+    public String generateResponseWithSearch(String userText, List<String>searchResults) {
+        try {
+            String searchContext = searchResults.stream()
+                    .map(s -> "-" + s)
+                    .collect(Collectors.joining("\n")) + "\n\nОтвет по ссылкам" ;
+            
+            Message userMessage = Message.builder()
+                    .role(BaseMessage.Role.USER)
+                    .content(userText + "\n" + searchContext)
+                    .build();
+
+            ChatCompletion request = ChatCompletion.builder()
+                    .model("gpt-4o")
+                    .messages(Collections.singletonList(userMessage))
+                    .build();
+            logger.info("Запрос: {}", request);
+            ChatCompletionResponse response = openAiClient.chatCompletion(request);
+            return response.getChoices().getFirst().getMessage().getContent();
+        } catch (Exception e) {
+            logger.error("Ошибка при генерации ответа с поиском", e);
+            return "Не удалось сформировать ответ. Попробуйте позже.";
         }
     }
 }
