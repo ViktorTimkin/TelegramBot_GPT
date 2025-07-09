@@ -19,56 +19,62 @@ import java.util.List;
  * WebSearch - класс отвечающий за поиск актуальной информации через Google
  */
 public class WebSearch {
-    private static final String GOOGLE_KEY = ApiConfig.getGoogleKey();
-    private static final String GOOGLE_CX = ApiConfig.getGoogleCx();
-    private static final String GOOGLE_SEARCH_URL = "https://www.googleapis.com/customsearch/v1";
-    private final OkHttpClient okHttpClient;
     private static final Logger logger = LoggerFactory.getLogger(WebSearch.class);
+    private static final String GOOGLE_SEARCH_URL = "https://www.googleapis.com/customsearch/v1";
 
-    public WebSearch(BotGPT bot)  {
-        HttpLoggingInterceptor loggingInterceptor = new HttpLoggingInterceptor();
-        loggingInterceptor.setLevel(HttpLoggingInterceptor.Level.BASIC);
-        okHttpClient = new OkHttpClient.Builder()
-                .addInterceptor(loggingInterceptor)
-                .build();
+    private final String apiKey;
+    private final String searchEngineId;
+
+    private final OkHttpClient client;
+
+    public WebSearch(String apiKey, String searchEngineId) {
+        this.apiKey = apiKey;
+        this.searchEngineId = searchEngineId;
+        this.client = new OkHttpClient();
     }
 
-    public List<String>search (String query) {
-        List<String> result = new ArrayList<>();
-
+    public List<SearchResult> search(String query) {
         try {
-            String encoderQuery = URLEncoder.encode(query, StandardCharsets.UTF_8);
-            String url = GOOGLE_SEARCH_URL + "?key=" + GOOGLE_KEY +"&cx=" + GOOGLE_CX + "&q=" + encoderQuery + "&num=4";
+            String encodedQuery = URLEncoder.encode(query, StandardCharsets.UTF_8);
+            String url = GOOGLE_SEARCH_URL + "?key=" + apiKey
+                    + "&cx=" + searchEngineId
+                    + "&q=" + encodedQuery
+                    + "&num=4"
+                    + "&sort=date";
 
-            Request request = new Request.Builder().url(url).build();
+            Request request = new Request.Builder()
+                    .url(url)
+                    .get()
+                    .build();
 
-            try (Response response = okHttpClient.newCall(request).execute()) {
+            try (Response response = client.newCall(request).execute()) {
                 if (!response.isSuccessful()) {
-                    logger.warn("Ошибка поиска Google: код {} - {} ",response.code() ,response.message());
-                    return List.of("Произошла ошибка при поиске в интернете");
+                    logger.error("Ошибка при поиске: {}", response);
+                    return List.of();
                 }
 
                 String body = response.body().string();
                 JSONObject json = new JSONObject(body);
                 JSONArray items = json.optJSONArray("items");
-                if (items.isEmpty()) {
-                    return List.of("По запросу ничего не найдено");
-                }
+
+                if (items == null) return List.of();
+
+                List<SearchResult> results = new ArrayList<>();
 
                 for (int i = 0; i < items.length(); i++) {
                     JSONObject item = items.getJSONObject(i);
                     String title = item.optString("title");
                     String link = item.optString("link");
-                    result.add(title + "\n" + link);
+                    String snippet = item.optString("snippet");
+                    results.add(new SearchResult(title, link, snippet));
                 }
+                return results;
             }
-
         } catch (Exception e) {
-            logger.warn("Ошибка при поиске Google", e);
-            result.add("Не удалось выполнить поиск.");
+            logger.error("Ошибка во время поиска в Google", e);
+            return List.of();
         }
-
-        return result;
     }
 
 }
+

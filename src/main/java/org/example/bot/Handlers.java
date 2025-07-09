@@ -26,7 +26,7 @@ public class Handlers {
         this.executor = executor;
         this.imageAnalyze = new ImageAnalyze(bot);
         this.audioTranscriptions = new AudioTranscriptions(bot);
-        this.webSearch = new WebSearch(bot);
+        this.webSearch = new WebSearch(ApiConfig.getGoogleKey(),ApiConfig.getGoogleCx());
     }
 
     /**
@@ -95,9 +95,9 @@ public class Handlers {
     private void handleText(Long chatId, String text) {
         try {
             if (RequestClassifier.isActualInfoRequest(text)) {
-                List<String>searchResults = webSearch.search(text);
-                String userTestAndRef = bot.generateResponseWithSearch(text, searchResults);
-                bot.sendTextMessage(chatId, userTestAndRef);
+                List<SearchResult> searchResults = webSearch.search(text);
+                String result = bot.generateResponseWithSearch(text, searchResults);
+                bot.sendTextMessage(chatId, result);
             } else {
                 String response = bot.generateResponse(text);
                 bot.sendTextMessage(chatId, response);
@@ -106,7 +106,6 @@ public class Handlers {
             handleError(chatId, e);
         }
     }
-
 
     /**
      * Обрабатывает ошибку, возникшую во время обработки запроса.

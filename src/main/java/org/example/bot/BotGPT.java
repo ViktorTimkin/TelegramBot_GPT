@@ -98,27 +98,33 @@ public class BotGPT extends TelegramLongPollingBot {
         }
     }
 
-    public String generateResponseWithSearch(String userText, List<String>searchResults) {
+    public String generateResponseWithSearch(String userText, List<SearchResult> searchResults) {
         try {
-            String searchContext = searchResults.stream()
-                    .map(s -> "-" + s)
-                    .collect(Collectors.joining("\n")) + "\n\nОтвет по ссылкам" ;
-            
+            String searchContext = "Вот результаты поиска, используй их при формировании ответа на запрос пользователя:\n\n" +
+                    searchResults.stream()
+                            .map(r -> "- " + r.title() + "\n" + r.snippet() + "\n" + r.link())
+                            .collect(Collectors.joining("\n\n")) +
+                    "\n\nОтветь на вопрос пользователя, используя приведённую информацию.";
+
             Message userMessage = Message.builder()
                     .role(BaseMessage.Role.USER)
-                    .content(userText + "\n" + searchContext)
+                    .content(userText + "\n\n" + searchContext)
                     .build();
 
             ChatCompletion request = ChatCompletion.builder()
                     .model("gpt-4o")
-                    .messages(Collections.singletonList(userMessage))
+                    .messages(List.of(userMessage))
                     .build();
+
             logger.info("Запрос: {}", request);
+
             ChatCompletionResponse response = openAiClient.chatCompletion(request);
             return response.getChoices().getFirst().getMessage().getContent();
+
         } catch (Exception e) {
             logger.error("Ошибка при генерации ответа с поиском", e);
             return "Не удалось сформировать ответ. Попробуйте позже.";
         }
     }
+
 }
