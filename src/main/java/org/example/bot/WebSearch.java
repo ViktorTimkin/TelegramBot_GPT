@@ -6,6 +6,9 @@ import okhttp3.Response;
 import okhttp3.logging.HttpLoggingInterceptor;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -66,7 +69,8 @@ public class WebSearch {
                     String title = item.optString("title");
                     String link = item.optString("link");
                     String snippet = item.optString("snippet");
-                    results.add(new SearchResult(title, link, snippet));
+                    String content = fetchMainContent(link);
+                    results.add(new SearchResult(title, link, snippet, content));
                 }
                 return results;
             }
@@ -76,5 +80,32 @@ public class WebSearch {
         }
     }
 
+    private String fetchMainContent (String url) {
+        try {
+            Document document = Jsoup.connect(url)
+                    .userAgent("Mozilla/5.0")
+                    .timeout(5000)
+                    .get();
+            Element connectRoot = document.selectFirst("main, article"); // eсли есть элемент main или article — берём его
+            if (connectRoot == null){
+                connectRoot = document.body();
+            }
+            StringBuilder sb = new StringBuilder();
+            for (Element p: connectRoot.select("h1, h2, p, li, strong")){
+                String text = p.text().trim();
+                if (text.isEmpty()){
+                    continue;
+                }
+                sb.append(text).append("\n\n");
+                if (sb.length() > 800) {
+                    break;
+                }
+            }
+            return sb.toString().trim();
+        } catch (Exception e) {
+            logger.warn("Не удалось спарсить контент из {}", url, e);
+            return "";
+        }
+    }
 }
 

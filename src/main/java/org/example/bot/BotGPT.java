@@ -99,32 +99,35 @@ public class BotGPT extends TelegramLongPollingBot {
     }
 
     public String generateResponseWithSearch(String userText, List<SearchResult> searchResults) {
-        try {
-            String searchContext = "Вот результаты поиска, используй их при формировании ответа на запрос пользователя:\n\n" +
-                    searchResults.stream()
-                            .map(r -> "- " + r.title() + "\n" + r.snippet() + "\n" + r.link())
-                            .collect(Collectors.joining("\n\n")) +
-                    "\n\nОтветь на вопрос пользователя, используя приведённую информацию.";
-
-            Message userMessage = Message.builder()
-                    .role(BaseMessage.Role.USER)
-                    .content(userText + "\n\n" + searchContext)
-                    .build();
-
-            ChatCompletion request = ChatCompletion.builder()
-                    .model("gpt-4o")
-                    .messages(List.of(userMessage))
-                    .build();
-
-            logger.info("Запрос: {}", request);
-
-            ChatCompletionResponse response = openAiClient.chatCompletion(request);
-            return response.getChoices().getFirst().getMessage().getContent();
-
-        } catch (Exception e) {
-            logger.error("Ошибка при генерации ответа с поиском", e);
-            return "Не удалось сформировать ответ. Попробуйте позже.";
+        StringBuilder context = new StringBuilder(
+                "Найдено в интернете по запросу:\n\n"
+        );
+        for (SearchResult r : searchResults) {
+            context.append("🔹 ").append(r.title()).append("\n")
+                    .append(r.snippet()).append("\n")
+                    .append(r.content()).append("\n")
+                    .append(r.link()).append("\n\n");
         }
-    }
+        context.append("По этим данным сформируй чёткий ответ.");
 
+        Message m = Message.builder()
+                .role(BaseMessage.Role.USER)
+                .content(userText + "\n\n" + context)
+                .build();
+
+        ChatCompletion req = ChatCompletion.builder()
+                .model("gpt-4o")
+                .messages(List.of(
+                        Message.builder()
+                                .role(BaseMessage.Role.SYSTEM)
+                                .content("Ты помощник, использующий фактическую информацию из интернета.")
+                                .build(),
+                        m
+                ))
+                .maxTokens(800)
+                .build();
+        logger.info("Запрос: {}", req);
+        ChatCompletionResponse resp = openAiClient.chatCompletion(req);
+        return resp.getChoices().getFirst().getMessage().getContent();
+    }
 }
