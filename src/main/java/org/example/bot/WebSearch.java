@@ -16,6 +16,9 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
 
 
 /**
@@ -24,7 +27,6 @@ import java.util.List;
 public class WebSearch {
     private static final Logger logger = LoggerFactory.getLogger(WebSearch.class);
     private static final String GOOGLE_SEARCH_URL = "https://www.googleapis.com/customsearch/v1";
-
     private final String apiKey;
     private final String searchEngineId;
 
@@ -36,39 +38,55 @@ public class WebSearch {
         this.client = new OkHttpClient();
     }
 
-    public List<SearchResult> search(String query) {
+    private String refineQuery(String query, Category cat) {
+        return switch(cat) {
+            case PRICE -> query + "  цена от site:dns-shop.ru OR site:ozon.ru";
+            case ROUTE -> query + " платная дорога стоимость расстояние km";
+            case NEWS  -> query + " новости вчера сегодня за последние 24 часа";
+            default    -> query;
+        };
+    }
+    public List<SearchResult> search(String query, Category category) {
         try {
-            String encodedQuery = URLEncoder.encode(query, StandardCharsets.UTF_8);
-            String url = GOOGLE_SEARCH_URL + "?key=" + apiKey
-                    + "&cx=" + searchEngineId
-                    + "&q=" + encodedQuery
-                    + "&num=4"
+            String refined = refineQuery(query, category);
+            String encodedQuery = URLEncoder.encode(refined, UTF_8);
+            String url = GOOGLE_SEARCH_URL
+                    + "?key=" + apiKey
+                    + "&cx="  + searchEngineId
+                    + "&q="   + encodedQuery
+                    + "&num=6"
                     + "&sort=date";
 
-            Request request = new Request.Builder()
-                    .url(url)
-                    .get()
-                    .build();
+            logger.debug("Google URL: {}", url);
+            try (Response resp = client.newCall(
+                    new Request.Builder().url(url).get().build()
+            ).execute()) {
 
-            try (Response response = client.newCall(request).execute()) {
-                if (!response.isSuccessful()) {
-                    logger.error("Ошибка при поиске: {}", response);
+                if (!resp.isSuccessful()) {
+                    logger.error("Ошибка при поиске: {} {}", resp.code(), resp.message());
                     return List.of();
                 }
 
-                String body = response.body().string();
-                JSONObject json = new JSONObject(body);
-                JSONArray items = json.optJSONArray("items");
-
+                JSONArray items = new JSONObject(resp.body().string())
+                        .optJSONArray("items");
                 if (items == null) return List.of();
 
                 List<SearchResult> results = new ArrayList<>();
+                Pattern pat = switch(category) {
+                    case PRICE -> Pattern.compile("(\\d+[ \\d]*) ?₽");
+                    case ROUTE -> Pattern.compile("(\\d+[ \\d]*)\\s*км");
+                    case NEWS  -> Pattern.compile("\\d{1,2}\\s+\\p{L}+\\s+\\d{4}");
+                    default  -> Pattern.compile("\\d+");
+                };
 
-                for (int i = 0; i < items.length(); i++) {
-                    JSONObject item = items.getJSONObject(i);
-                    String title = item.optString("title");
-                    String link = item.optString("link");
-                    String snippet = item.optString("snippet");
+                for (int i = 0; i < items.length() && results.size() < 3; i++) {
+                    JSONObject it = items.getJSONObject(i);
+                    String title   = it.optString("title");
+                    String link    = it.optString("link");
+                    String snippet = it.optString("snippet");
+
+                    if (!pat.matcher(snippet).find()) continue;
+
                     String content = fetchMainContent(link);
                     results.add(new SearchResult(title, link, snippet, content));
                 }

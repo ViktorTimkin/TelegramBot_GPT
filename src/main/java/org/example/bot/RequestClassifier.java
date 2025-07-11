@@ -2,15 +2,25 @@ package org.example.bot;
 
 import java.util.List;
 
+
 /**
  * RequestClassifier - определяет по ключевым словам нужность поиска актуальной информации
  */
 public class RequestClassifier {
-    private static final List<String> keyWords = List.of(
-            "погода", "температура", "курс", "доллар", "евро", "тенге", "лира", "рубля", "где купить",
-            "новости", "события", "сегодня", "завтра", "цена", "цены", "стоимость", "дёшево", "низким ценам",
-            "низкая цена", "сколько стоит", "сколько примерно стоит", "трафик", "пробки", "дорога", "расписание", "актуальный",
-            "актуальная", "дешевле", "дороже", "где заказать", "где арендовать", "2025", "Озон", "Озоне", "ВБ"
+    private static final List<String> PRICE_KEYWORDS = List.of(
+            "цена", "сколько стоит", "купить", "продажа", "от", "до"
+    );
+    private static final List<String> ROUTE_KEYWORDS = List.of(
+            "маршрут", "дорога", "как доехать", "расстояние", "сколько км"
+    );
+    private static final List<String> NEWS_KEYWORDS = List.of(
+            "новости", "что случилось", "события", "пресс", "обзор"
+    );
+    private static final List<String> WEATHER_KEYWORDS = List.of(
+            "погода", "погоду"
+    );
+    private static final List<String> CURRENCY_KEYWORDS = List.of(
+            "курс", "валюта", "доллар", "доллара", "рубля", "рублей"
     );
 
     /**
@@ -19,8 +29,13 @@ public class RequestClassifier {
      * @param userText текст сообщения пользователя
      * @return true, если запрос содержит хотя бы одно ключевое слово
      */
-    public static boolean isActualInfoRequest (String userText) {
+    public static Category classify (String userText) {
         String text = userText.toLowerCase();
-        return keyWords.stream().anyMatch(text::contains);
+        if (PRICE_KEYWORDS.stream().anyMatch(text::contains)) return Category.PRICE;
+        if (ROUTE_KEYWORDS.stream().anyMatch(text::contains)) return Category.ROUTE;
+        if (NEWS_KEYWORDS.stream().anyMatch(text::contains)) return Category.NEWS;
+        if (WEATHER_KEYWORDS.stream().anyMatch(text::contains)) return Category.WEATHER;
+        if (CURRENCY_KEYWORDS.stream().anyMatch(text::contains)) return Category.CURRENCY;
+        return Category.OTHER;
     }
 }

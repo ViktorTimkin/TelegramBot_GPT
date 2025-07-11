@@ -13,7 +13,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.stream.Collectors;
+
 
 
 /**
@@ -110,7 +110,7 @@ public class BotGPT extends TelegramLongPollingBot {
         }
         context.append("По этим данным сформируй чёткий ответ.");
 
-        Message m = Message.builder()
+        Message user  = Message.builder()
                 .role(BaseMessage.Role.USER)
                 .content(userText + "\n\n" + context)
                 .build();
@@ -120,9 +120,9 @@ public class BotGPT extends TelegramLongPollingBot {
                 .messages(List.of(
                         Message.builder()
                                 .role(BaseMessage.Role.SYSTEM)
-                                .content("Ты помощник, использующий фактическую информацию из интернета.")
+                                .content("Ты помощник, используешь факты из контекста выше.")
                                 .build(),
-                        m
+                        user
                 ))
                 .maxTokens(800)
                 .build();

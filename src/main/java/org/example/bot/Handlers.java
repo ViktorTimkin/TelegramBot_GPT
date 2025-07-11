@@ -5,7 +5,9 @@ import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.meta.api.objects.Message;
 import org.telegram.telegrambots.meta.api.objects.Update;
 
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 
 /**
@@ -86,16 +88,21 @@ public class Handlers {
         }
     }
 
+    private static final Set<Category> GOOGLE_CATS = EnumSet.of(
+            Category.PRICE,
+            Category.ROUTE,
+            Category.NEWS
+    );
     /**
      * Обрабатывает текстовое сообщение.
-     *
      * @param chatId - ID чата
      * @param text - текст введённый пользователем
      */
     private void handleText(Long chatId, String text) {
         try {
-            if (RequestClassifier.isActualInfoRequest(text)) {
-                List<SearchResult> searchResults = webSearch.search(text);
+            Category category = RequestClassifier.classify(text);
+            if (GOOGLE_CATS.contains(category)) {
+                List<SearchResult> searchResults = webSearch.search(text, category);
                 String result = bot.generateResponseWithSearch(text, searchResults);
                 bot.sendTextMessage(chatId, result);
             } else {
