@@ -3,10 +3,7 @@ package org.example.bot.core;
 import org.example.bot.config.ApiConfig;
 import org.example.bot.media.AudioTranscriptions;
 import org.example.bot.media.ImageAnalyze;
-import org.example.bot.web.Category;
-import org.example.bot.web.RequestClassifier;
-import org.example.bot.web.SearchResult;
-import org.example.bot.web.GoogleWebSearch;
+import org.example.bot.web.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.meta.api.objects.Message;
@@ -27,7 +24,8 @@ public class Handlers {
     private final ExecutorService executor;
     private final ImageAnalyze imageAnalyze;
     private final AudioTranscriptions audioTranscriptions;
-    private final GoogleWebSearch googleWebSearch;
+    //private final GoogleWebSearch googleWebSearch;
+    private final BingWebSearch bingWebSearch;
     private static final Logger logger = LoggerFactory.getLogger(Handlers.class);
 
     public Handlers(BotGPT bot, ExecutorService executor) {
@@ -35,7 +33,8 @@ public class Handlers {
         this.executor = executor;
         this.imageAnalyze = new ImageAnalyze(bot);
         this.audioTranscriptions = new AudioTranscriptions(bot);
-        this.googleWebSearch = new GoogleWebSearch(ApiConfig.getGoogleKey(),ApiConfig.getGoogleCx());
+        //this.googleWebSearch = new GoogleWebSearch(ApiConfig.getGoogleKey(),ApiConfig.getGoogleCx());
+        this.bingWebSearch = new BingWebSearch(ApiConfig.getBingKey());
     }
 
     /**
@@ -95,7 +94,7 @@ public class Handlers {
         }
     }
 
-    private static final Set<Category> GOOGLE_CATS = EnumSet.of(
+    private static final Set<Category> CATEGORY_SET = EnumSet.of(
             Category.PRICE,
             Category.ROUTE,
             Category.NEWS
@@ -108,8 +107,8 @@ public class Handlers {
     private void handleText(Long chatId, String text) {
         try {
             Category category = RequestClassifier.classify(text);
-            if (GOOGLE_CATS.contains(category)) {
-                List<SearchResult> searchResults = googleWebSearch.search(text, category);
+            if (CATEGORY_SET.contains(category)) {
+                List<SearchResult> searchResults = bingWebSearch.search(text, category);
                 String result = bot.generateResponseWithSearch(text, searchResults);
                 bot.sendTextMessage(chatId, result);
             } else {

@@ -10,5 +10,6 @@ public class Main {
 		TelegramBotsApi bot = new TelegramBotsApi(DefaultBotSession.class);
 		bot.registerBot(new BotGPT());
 		System.out.println("Бот_GPT успешно запущен");
+
 	}
 }
