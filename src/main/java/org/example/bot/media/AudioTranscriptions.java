@@ -1,5 +1,5 @@
 
-package org.example.bot;
+package org.example.bot.media;
 
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -11,6 +11,7 @@ import okhttp3.logging.HttpLoggingInterceptor;
 import org.bytedeco.javacv.FFmpegFrameGrabber;
 import org.bytedeco.javacv.FFmpegFrameRecorder;
 import org.bytedeco.javacv.Frame;
+import org.example.bot.config.ApiConfig;
 import org.json.JSONObject;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.methods.GetFile;

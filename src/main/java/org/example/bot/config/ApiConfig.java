@@ -1,4 +1,4 @@
-package org.example.bot;
+package org.example.bot.config;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -35,7 +35,6 @@ public class ApiConfig {
     public static String getTokenBot() {
         return properties.getProperty("telegram.bot.token");
     }
-
     public static String getNameBot() {
         return properties.getProperty("telegram.bot.username");
     }
@@ -43,9 +42,11 @@ public class ApiConfig {
     public static String getGoogleKey() {
         return properties.getProperty("google.api.key");
     }
-
     public static String getGoogleCx() {
         return properties.getProperty("google.search.cx");
     }
+
+    public static String getBingKey() { return properties.getProperty("x-rapidapi-key"); }
+    public static String getBingHost() { return properties.getProperty("x-rapidapi-host"); }
 
 }

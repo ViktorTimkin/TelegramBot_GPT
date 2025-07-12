@@ -1,4 +1,4 @@
-package org.example.bot;
+package org.example.bot.media;
 
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -6,6 +6,7 @@ import okhttp3.RequestBody;
 import okhttp3.MediaType;
 import okhttp3.Response;
 import okhttp3.logging.HttpLoggingInterceptor;
+import org.example.bot.config.ApiConfig;
 import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

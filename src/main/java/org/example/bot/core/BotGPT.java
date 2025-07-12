@@ -1,7 +1,9 @@
-package org.example.bot;
+package org.example.bot.core;
 
 import com.unfbx.chatgpt.OpenAiClient;
 import com.unfbx.chatgpt.entity.chat.*;
+import org.example.bot.config.ApiConfig;
+import org.example.bot.web.SearchResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;

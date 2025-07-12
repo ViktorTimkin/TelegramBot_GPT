@@ -1,9 +1,8 @@
-package org.example.bot;
+package org.example.bot.web;
 
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
-import okhttp3.logging.HttpLoggingInterceptor;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.jsoup.Jsoup;
@@ -13,7 +12,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -22,17 +20,17 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 
 /**
- * WebSearch - класс отвечающий за поиск актуальной информации через Google
+ * GoogleWebSearch - класс отвечающий за поиск актуальной информации через Google
  */
-public class WebSearch {
-    private static final Logger logger = LoggerFactory.getLogger(WebSearch.class);
+public class GoogleWebSearch {
+    private static final Logger logger = LoggerFactory.getLogger(GoogleWebSearch.class);
     private static final String GOOGLE_SEARCH_URL = "https://www.googleapis.com/customsearch/v1";
     private final String apiKey;
     private final String searchEngineId;
 
     private final OkHttpClient client;
 
-    public WebSearch(String apiKey, String searchEngineId) {
+    public GoogleWebSearch(String apiKey, String searchEngineId) {
         this.apiKey = apiKey;
         this.searchEngineId = searchEngineId;
         this.client = new OkHttpClient();

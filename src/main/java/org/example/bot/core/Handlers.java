@@ -1,5 +1,12 @@
-package org.example.bot;
+package org.example.bot.core;
 
+import org.example.bot.config.ApiConfig;
+import org.example.bot.media.AudioTranscriptions;
+import org.example.bot.media.ImageAnalyze;
+import org.example.bot.web.Category;
+import org.example.bot.web.RequestClassifier;
+import org.example.bot.web.SearchResult;
+import org.example.bot.web.GoogleWebSearch;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.meta.api.objects.Message;
@@ -20,7 +27,7 @@ public class Handlers {
     private final ExecutorService executor;
     private final ImageAnalyze imageAnalyze;
     private final AudioTranscriptions audioTranscriptions;
-    private final WebSearch webSearch;
+    private final GoogleWebSearch googleWebSearch;
     private static final Logger logger = LoggerFactory.getLogger(Handlers.class);
 
     public Handlers(BotGPT bot, ExecutorService executor) {
@@ -28,7 +35,7 @@ public class Handlers {
         this.executor = executor;
         this.imageAnalyze = new ImageAnalyze(bot);
         this.audioTranscriptions = new AudioTranscriptions(bot);
-        this.webSearch = new WebSearch(ApiConfig.getGoogleKey(),ApiConfig.getGoogleCx());
+        this.googleWebSearch = new GoogleWebSearch(ApiConfig.getGoogleKey(),ApiConfig.getGoogleCx());
     }
 
     /**
@@ -102,7 +109,7 @@ public class Handlers {
         try {
             Category category = RequestClassifier.classify(text);
             if (GOOGLE_CATS.contains(category)) {
-                List<SearchResult> searchResults = webSearch.search(text, category);
+                List<SearchResult> searchResults = googleWebSearch.search(text, category);
                 String result = bot.generateResponseWithSearch(text, searchResults);
                 bot.sendTextMessage(chatId, result);
             } else {
