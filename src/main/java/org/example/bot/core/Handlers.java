@@ -24,8 +24,8 @@ public class Handlers {
     private final ExecutorService executor;
     private final ImageAnalyze imageAnalyze;
     private final AudioTranscriptions audioTranscriptions;
-    //private final GoogleWebSearch googleWebSearch;
-    private final BingWebSearch bingWebSearch;
+    private final GoogleWebSearch googleWebSearch;
+    //private final BingWebSearch bingWebSearch;
     private static final Logger logger = LoggerFactory.getLogger(Handlers.class);
 
     public Handlers(BotGPT bot, ExecutorService executor) {
@@ -33,8 +33,8 @@ public class Handlers {
         this.executor = executor;
         this.imageAnalyze = new ImageAnalyze(bot);
         this.audioTranscriptions = new AudioTranscriptions(bot);
-        //this.googleWebSearch = new GoogleWebSearch(ApiConfig.getGoogleKey(),ApiConfig.getGoogleCx());
-        this.bingWebSearch = new BingWebSearch(ApiConfig.getBingKey());
+        this.googleWebSearch = new GoogleWebSearch(ApiConfig.getGoogleKey(),ApiConfig.getGoogleCx());
+        //this.bingWebSearch = new BingWebSearch(ApiConfig.getBingKey());
     }
 
     /**
@@ -108,7 +108,7 @@ public class Handlers {
         try {
             Category category = RequestClassifier.classify(text);
             if (CATEGORY_SET.contains(category)) {
-                List<SearchResult> searchResults = bingWebSearch.search(text, category);
+                List<SearchResult> searchResults = googleWebSearch.search(text, category);
                 String result = bot.generateResponseWithSearch(text, searchResults);
                 bot.sendTextMessage(chatId, result);
             } else {

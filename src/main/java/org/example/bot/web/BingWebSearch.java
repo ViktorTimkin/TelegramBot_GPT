@@ -1,3 +1,4 @@
+/*
 package org.example.bot.web;
 
 import okhttp3.OkHttpClient;
@@ -15,6 +16,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+//Бинг ищет но не может найти нормальный ответ и контекст. Иногда вообще неадекватные ссылки отправляет в OpenAI.
+
 public class BingWebSearch {
     private static final Logger logger = LoggerFactory.getLogger(BingWebSearch.class);
     private final String apiKey;
@@ -28,9 +31,11 @@ public class BingWebSearch {
                 .build();
     }
 
-    /**
+    */
+/**
      * Берёт топ‑3 любых результата по запросу (без дополнительных ограничений по сайту).
-     */
+     *//*
+
     public List<SearchResult> search(String query, Category category) {
         try {
             String url = "https://bing23.p.rapidapi.com/v1/web-search"
@@ -79,3 +84,4 @@ public class BingWebSearch {
         }
     }
 }
+*/

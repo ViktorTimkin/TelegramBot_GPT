@@ -37,23 +37,25 @@ public class GoogleWebSearch {
     }
 
     private String refineQuery(String query, Category cat) {
-        return switch(cat) {
-            case PRICE -> query + "  цена от site:dns-shop.ru OR site:ozon.ru";
+        return switch (cat) {
+            case PRICE -> query
+                    + " цена site:mvideo.ru OR site:ozon.ru OR site:dns-shop.ru " +
+                    "OR site:citilink.ru OR site:e-katalog.ru OR site:regard.ru OR site:yandex.market";
             case ROUTE -> query + " платная дорога стоимость расстояние km";
-            case NEWS  -> query + " новости вчера сегодня за последние 24 часа";
-            default    -> query;
+            case NEWS -> query + " новости вчера сегодня за последние 24 часа";
+            default -> query;
         };
     }
+
     public List<SearchResult> search(String query, Category category) {
         try {
             String refined = refineQuery(query, category);
             String encodedQuery = URLEncoder.encode(refined, UTF_8);
             String url = GOOGLE_SEARCH_URL
                     + "?key=" + apiKey
-                    + "&cx="  + searchEngineId
-                    + "&q="   + encodedQuery
-                    + "&num=6"
-                    + "&sort=date";
+                    + "&cx=" + searchEngineId
+                    + "&q=" + encodedQuery
+                    + "&num=6"; //+ "&sort=date"
 
             logger.debug("Google URL: {}", url);
             try (Response resp = client.newCall(
@@ -70,20 +72,20 @@ public class GoogleWebSearch {
                 if (items == null) return List.of();
 
                 List<SearchResult> results = new ArrayList<>();
-                Pattern pat = switch(category) {
-                    case PRICE -> Pattern.compile("(\\d+[ \\d]*) ?₽");
+                Pattern pat = switch (category) {
+                    case PRICE -> Pattern.compile("(\\d+[\\s\\d]*) ?₽|от \\d+[\\s\\d]*|\\d+[\\s\\d]* руб");
                     case ROUTE -> Pattern.compile("(\\d+[ \\d]*)\\s*км");
-                    case NEWS  -> Pattern.compile("\\d{1,2}\\s+\\p{L}+\\s+\\d{4}");
-                    default  -> Pattern.compile("\\d+");
+                    case NEWS -> Pattern.compile("\\d{1,2}\\s+\\p{L}+\\s+\\d{4}");
+                    default -> Pattern.compile("\\d+");
                 };
 
                 for (int i = 0; i < items.length() && results.size() < 3; i++) {
                     JSONObject it = items.getJSONObject(i);
-                    String title   = it.optString("title");
-                    String link    = it.optString("link");
+                    String title = it.optString("title");
+                    String link = it.optString("link");
                     String snippet = it.optString("snippet");
 
-                    if (!pat.matcher(snippet).find()) continue;
+                    if (!pat.matcher(snippet).find() && !pat.matcher(title).find()) continue; //
 
                     String content = fetchMainContent(link);
                     results.add(new SearchResult(title, link, snippet, content));
@@ -96,20 +98,20 @@ public class GoogleWebSearch {
         }
     }
 
-    private String fetchMainContent (String url) {
+    private String fetchMainContent(String url) {
         try {
             Document document = Jsoup.connect(url)
                     .userAgent("Mozilla/5.0")
                     .timeout(5000)
                     .get();
             Element connectRoot = document.selectFirst("main, article"); // eсли есть элемент main или article — берём его
-            if (connectRoot == null){
+            if (connectRoot == null) {
                 connectRoot = document.body();
             }
             StringBuilder sb = new StringBuilder();
-            for (Element p: connectRoot.select("h1, h2, p, li, strong")){
+            for (Element p : connectRoot.select("h1, h2, p, li, strong")) {
                 String text = p.text().trim();
-                if (text.isEmpty()){
+                if (text.isEmpty()) {
                     continue;
                 }
                 sb.append(text).append("\n\n");
