@@ -36,17 +36,14 @@ public class GoogleWebSearch {
         this.client = new OkHttpClient();
     }
 
-    private String refineQuery(String query, Category cat) {
-        return switch (cat) {
-            case PRICE -> query
-                    + " цена site:mvideo.ru OR site:ozon.ru OR site:dns-shop.ru " +
-                    "OR site:citilink.ru OR site:e-katalog.ru OR site:regard.ru OR site:yandex.market";
-            case ROUTE -> query + " платная дорога стоимость расстояние km";
-            case NEWS -> query + " новости вчера сегодня за последние 24 часа";
-            default -> query;
-        };
-    }
-
+    /**
+     * Основной метод - выполняет поиск в Google Custom Search по запросу с учётом категории.
+     * Автоматически уточняет запрос под нужную категорию и фильтрует нерелевантные результаты.
+     *
+     * @param query - текст запроса пользователя
+     * @param category - категория запроса
+     * @return всю информацию трёх первых сайтов
+     */
     public List<SearchResult> search(String query, Category category) {
         try {
             String refined = refineQuery(query, category);
@@ -72,20 +69,17 @@ public class GoogleWebSearch {
                 if (items == null) return List.of();
 
                 List<SearchResult> results = new ArrayList<>();
-                Pattern pat = switch (category) {
-                    case PRICE -> Pattern.compile("(\\d+[\\s\\d]*) ?₽|от \\d+[\\s\\d]*|\\d+[\\s\\d]* руб");
-                    case ROUTE -> Pattern.compile("(\\d+[ \\d]*)\\s*км");
-                    case NEWS -> Pattern.compile("\\d{1,2}\\s+\\p{L}+\\s+\\d{4}");
-                    default -> Pattern.compile("\\d+");
-                };
-
+                Pattern validationPattern = getValidationPattern(category);
                 for (int i = 0; i < items.length() && results.size() < 3; i++) {
                     JSONObject it = items.getJSONObject(i);
                     String title = it.optString("title");
                     String link = it.optString("link");
                     String snippet = it.optString("snippet");
 
-                    if (!pat.matcher(snippet).find() && !pat.matcher(title).find()) continue; //
+                    if (!validationPattern.matcher(snippet).find()
+                            && !validationPattern.matcher(title).find()) {
+                        continue;
+                    }
 
                     String content = fetchMainContent(link);
                     results.add(new SearchResult(title, link, snippet, content));
@@ -98,6 +92,50 @@ public class GoogleWebSearch {
         }
     }
 
+    /**
+     * Дополнение к запросу пользователя для каждой категории, для более точного поиска
+     * @param query - запрос пользователя
+     * @param category - категории поиска в сети
+     * @return полный текст запроса
+     */
+    private String refineQuery(String query, Category category) {
+        return switch (category) {
+            case PRICE -> query
+                    + " цена site:mvideo.ru OR site:ozon.ru OR site:dns-shop.ru " +
+                    "OR site:citilink.ru OR site:e-katalog.ru OR site:regard.ru OR site:yandex.market";
+            case ROUTE -> query + " платная дорога стоимость расстояние km";
+            case NEWS -> query + " новости вчера сегодня за последние 24 часа";
+            default -> query;
+        };
+    }
+
+    /**
+     * Возвращает регулярное выражение для фильтрации результатов по типу запроса.
+     *
+     * @param category - категория запроса
+     * @return соответствующий паттерн
+     */
+    private Pattern getValidationPattern(Category category) {
+        return switch (category) {
+            case PRICE -> Pattern.compile("(\\d+[\\s\\d]*) ?₽|от \\d+[\\s\\d]*|\\d+[\\s\\d]* руб");
+            case ROUTE -> Pattern.compile("(\\d+[\\s\\d]*)\\s*км");
+            case NEWS -> Pattern.compile("\\d{1,2}\\s+\\p{L}+\\s+\\d{4}");
+            default -> Pattern.compile("\\d+");
+        };
+    }
+
+    /**
+     * Извлекает текстовый контент с веб-страницы.
+     * Метод подключается к URL, парсит HTML-документ с помощью Jsoup
+     * и пытается найти основной текст страницы.
+     * Приоритет отдаётся элементам main и article.
+     * Если они отсутствуют, используется весь body документ.
+     * Извлекаются только текстовые блоки из тегов: h1, h2, p, li, strong
+     * Ограничение: не более 800 символов.
+     *
+     * @param url - ссылка на HTML-страницу, с которой извлекается текст
+     * @return содержимое страницы или пустая строка, если извлечение не удалось
+     */
     private String fetchMainContent(String url) {
         try {
             Document document = Jsoup.connect(url)

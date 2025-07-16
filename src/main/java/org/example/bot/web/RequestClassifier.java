@@ -8,8 +8,14 @@ import java.util.List;
  */
 public class RequestClassifier {
     private static final List<String> PRICE_KEYWORDS = List.of(
-            "цена", "сколько стоит", "купить", "продажа", "от", "до"
+            "цена", "цены", "цене", "сколько стоит", "купить", "продажа", "от", "до", "сейчас стоит",
+            "актуальная", "актуальный"
+
     );
+    private static final List<String> REAL_ESTATE_KEYWORDS = List.of(
+            "аренда"
+    );
+
     private static final List<String> ROUTE_KEYWORDS = List.of(
             "маршрут", "дорога", "как доехать", "расстояние", "сколько км"
     );
@@ -17,7 +23,8 @@ public class RequestClassifier {
             "новости", "что случилось", "события", "пресс", "обзор"
     );
     private static final List<String> WEATHER_KEYWORDS = List.of(
-            "погода", "погоду"
+            "погода", "погоду", "будет дождь", "будет снег", "температура", "будет ветер", "жарко", "холодно",
+            "дождливо"
     );
     private static final List<String> CURRENCY_KEYWORDS = List.of(
             "курс", "валюта", "доллар", "доллара", "рубля", "рублей"
@@ -29,13 +36,14 @@ public class RequestClassifier {
      * @param userText текст сообщения пользователя
      * @return true, если запрос содержит хотя бы одно ключевое слово
      */
-    public static Category classify (String userText) {
+    public static Category classify(String userText) {
         String text = userText.toLowerCase();
         if (PRICE_KEYWORDS.stream().anyMatch(text::contains)) return Category.PRICE;
         if (ROUTE_KEYWORDS.stream().anyMatch(text::contains)) return Category.ROUTE;
         if (NEWS_KEYWORDS.stream().anyMatch(text::contains)) return Category.NEWS;
         if (WEATHER_KEYWORDS.stream().anyMatch(text::contains)) return Category.WEATHER;
         if (CURRENCY_KEYWORDS.stream().anyMatch(text::contains)) return Category.CURRENCY;
+        if (REAL_ESTATE_KEYWORDS.stream().allMatch(text::contains)) return Category.REAL_ESTATE;
         return Category.OTHER;
     }
 }

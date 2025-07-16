@@ -100,6 +100,12 @@ public class BotGPT extends TelegramLongPollingBot {
         }
     }
 
+    /**
+     * Получает информацию 3-4 сайтов и вместе с запросом отправляет в OpenAI и возвращает ответ
+     * @param userText - текст пользователя
+     * @param searchResults - содержит информацию первых 3-4 сайтов
+     * @return ответ сгенерированный OpenAI;
+     */
     public String generateResponseWithSearch(String userText, List<SearchResult> searchResults) {
         StringBuilder context = new StringBuilder(
                 "Найдено в интернете по запросу:\n\n"
@@ -117,7 +123,7 @@ public class BotGPT extends TelegramLongPollingBot {
                 .content(userText + "\n\n" + context)
                 .build();
 
-        ChatCompletion req = ChatCompletion.builder()
+        ChatCompletion request = ChatCompletion.builder()
                 .model("gpt-4o")
                 .messages(List.of(
                         Message.builder()
@@ -128,8 +134,8 @@ public class BotGPT extends TelegramLongPollingBot {
                 ))
                 .maxTokens(800)
                 .build();
-        logger.info("Запрос: {}", req);
-        ChatCompletionResponse resp = openAiClient.chatCompletion(req);
-        return resp.getChoices().getFirst().getMessage().getContent();
+        logger.info("Запрос: {}", request);
+        ChatCompletionResponse response = openAiClient.chatCompletion(request);
+        return response.getChoices().getFirst().getMessage().getContent();
     }
 }
