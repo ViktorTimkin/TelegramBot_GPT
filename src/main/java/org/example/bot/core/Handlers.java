@@ -4,6 +4,8 @@ import org.example.bot.config.ApiConfig;
 import org.example.bot.media.AudioTranscriptions;
 import org.example.bot.media.ImageAnalyze;
 import org.example.bot.web.*;
+import org.example.bot.web.price.GoogleWebSearch;
+import org.example.bot.web.price.SearchResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.meta.api.objects.Message;

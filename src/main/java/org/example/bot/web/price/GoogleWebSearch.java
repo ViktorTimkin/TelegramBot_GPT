@@ -1,8 +1,9 @@
-package org.example.bot.web;
+package org.example.bot.web.price;
 
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
+import org.example.bot.web.Category;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.jsoup.Jsoup;

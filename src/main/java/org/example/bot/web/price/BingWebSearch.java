@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 //Бинг ищет но не может найти нормальный ответ и контекст. Иногда вообще неадекватные ссылки отправляет в OpenAI.
+// Запасной, пока не функционирует
 
 public class BingWebSearch {
     private static final Logger logger = LoggerFactory.getLogger(BingWebSearch.class);
