@@ -38,10 +38,12 @@ public class RequestClassifier {
      */
     public static Category classify(String userText) {
         String text = userText.toLowerCase();
+        if (WEATHER_KEYWORDS.stream().anyMatch(text::contains)) return Category.WEATHER;
+
         if (PRICE_KEYWORDS.stream().anyMatch(text::contains)) return Category.PRICE;
         if (ROUTE_KEYWORDS.stream().anyMatch(text::contains)) return Category.ROUTE;
         if (NEWS_KEYWORDS.stream().anyMatch(text::contains)) return Category.NEWS;
-        if (WEATHER_KEYWORDS.stream().anyMatch(text::contains)) return Category.WEATHER;
+
         if (CURRENCY_KEYWORDS.stream().anyMatch(text::contains)) return Category.CURRENCY;
         if (REAL_ESTATE_KEYWORDS.stream().allMatch(text::contains)) return Category.REAL_ESTATE;
         return Category.OTHER;

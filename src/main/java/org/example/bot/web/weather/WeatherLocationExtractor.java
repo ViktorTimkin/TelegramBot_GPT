@@ -1,0 +1,61 @@
+package org.example.bot.web.weather;
+
+import com.unfbx.chatgpt.entity.chat.*;
+import com.unfbx.chatgpt.OpenAiClient;
+import org.json.JSONObject;
+
+import java.util.Collections;
+
+
+// Этот класс можно будет вызывать из Handlers, когда Category == WEATHER
+public class WeatherLocationExtractor {
+
+    private final OpenAiClient openAiClient;
+
+    public WeatherLocationExtractor(OpenAiClient openAiClient) {
+        this.openAiClient = openAiClient;
+    }
+
+    public WeatherRequest extractLocation(String userMessage) {
+        String prompt = """
+        Пользователь спрашивает о погоде.
+        Извлеки только *название населённого пункта* (город, село, деревня) из текста и верни в JSON формате.
+        Без пояснений.
+
+        Формат:
+        { "location": "название" }
+
+        Если нельзя определить населённый пункт, верни:
+        { "location": null }
+
+        Сообщение:
+        %s
+        """.formatted(userMessage);
+
+        Message message = Message.builder()
+                .role(BaseMessage.Role.USER)
+                .content(prompt)
+                .build();
+
+        ChatCompletion request = ChatCompletion.builder()
+                .model("gpt-4o")
+                .messages(Collections.singletonList(message))
+                .temperature(0.2)
+                .build();
+
+        ChatCompletionResponse response = openAiClient.chatCompletion(request);
+        String result = response.getChoices().getFirst().getMessage().getContent();
+
+        JSONObject json = new JSONObject(result);
+        String location = json.optString("location", null);
+        String periodStr = json.optString("period", null);
+        WeatherPeriod period = null;
+        if (periodStr != null) {
+            try {
+                period = WeatherPeriod.valueOf(periodStr);
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        return new WeatherRequest(location, period);
+    }
+}

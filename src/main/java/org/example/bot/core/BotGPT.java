@@ -42,6 +42,9 @@ public class BotGPT extends TelegramLongPollingBot {
         return ApiConfig.getTokenBot();
     }
 
+    public OpenAiClient getOpenAiClient() {
+        return openAiClient;
+    }
     /**
      * Метод, вызываемый телеграммным API при получении нового обновления.
      * Вся обработка в классе {@link Handlers}.

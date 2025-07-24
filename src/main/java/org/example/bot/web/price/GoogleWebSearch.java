@@ -139,9 +139,15 @@ public class GoogleWebSearch {
      */
     private String fetchMainContent(String url) {
         try {
-            Document document = Jsoup.connect(url)
+/*            Document document = Jsoup.connect(url)
                     .userAgent("Mozilla/5.0")
                     .timeout(5000)
+                    .get();*/
+            Document document = Jsoup.connect(url)
+                    .userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36")
+                    .header("Accept-Language", "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7")
+                    .referrer("https://www.google.com")
+                    .timeout(10_000)
                     .get();
             Element connectRoot = document.selectFirst("main, article"); // eсли есть элемент main или article — берём его
             if (connectRoot == null) {
@@ -164,5 +170,6 @@ public class GoogleWebSearch {
             return "";
         }
     }
+
 }
 

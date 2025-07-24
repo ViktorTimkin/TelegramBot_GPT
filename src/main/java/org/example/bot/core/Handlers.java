@@ -6,6 +6,10 @@ import org.example.bot.media.ImageAnalyze;
 import org.example.bot.web.*;
 import org.example.bot.web.price.GoogleWebSearch;
 import org.example.bot.web.price.SearchResult;
+import org.example.bot.web.weather.WeatherLocationExtractor;
+import org.example.bot.web.weather.WeatherPeriod;
+import org.example.bot.web.weather.WeatherRequest;
+import org.example.bot.web.weather.WeatherService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.meta.api.objects.Message;
@@ -27,6 +31,8 @@ public class Handlers {
     private final ImageAnalyze imageAnalyze;
     private final AudioTranscriptions audioTranscriptions;
     private final GoogleWebSearch googleWebSearch;
+    private final WeatherService weatherService;
+    private final WeatherLocationExtractor extractor;
     //private final BingWebSearch bingWebSearch;
     private static final Logger logger = LoggerFactory.getLogger(Handlers.class);
 
@@ -35,7 +41,9 @@ public class Handlers {
         this.executor = executor;
         this.imageAnalyze = new ImageAnalyze(bot);
         this.audioTranscriptions = new AudioTranscriptions(bot);
-        this.googleWebSearch = new GoogleWebSearch(ApiConfig.getGoogleKey(),ApiConfig.getGoogleCx());
+        this.googleWebSearch = new GoogleWebSearch(ApiConfig.getGoogleKey(), ApiConfig.getGoogleCx());
+        this.weatherService = new WeatherService();
+        this.extractor = new WeatherLocationExtractor(bot.getOpenAiClient());
         //this.bingWebSearch = new BingWebSearch(ApiConfig.getBingKey());
     }
 
@@ -64,7 +72,7 @@ public class Handlers {
     /**
      * Обрабатывает изображение, полученное от пользователя.
      *
-     * @param chatId - ID чата
+     * @param chatId  - ID чата
      * @param message - сообщение с фотографией
      */
     private void handlePhoto(Long chatId, Message message) {
@@ -101,33 +109,71 @@ public class Handlers {
             Category.ROUTE,
             Category.NEWS
     );
+
     /**
      * Обрабатывает текстовое сообщение.
+     *
      * @param chatId - ID чата
-     * @param text - текст введённый пользователем
+     * @param text   - текст введённый пользователем
      */
     private void handleText(Long chatId, String text) {
         try {
             Category category = RequestClassifier.classify(text);
-            if (CATEGORY_SET.contains(category)) {
+
+            if (category == Category.WEATHER) {
+                executor.submit(() -> {
+                    try {
+                        logger.info("Обнаружен запрос на погоду: {}", text);
+                        // извлекаем название населённого пункта через GPT
+                        WeatherRequest request = extractor.extractLocation(text);
+                        if (request.location() == null || request.location().isBlank()) {
+                            bot.sendTextMessage(chatId, "Не удалось определить населённый пункт из запроса.");
+                            return;
+                        }
+                        // определяем период прогноза
+                        WeatherPeriod period = detectWeatherPeriod(text);
+                        // получаем прогноз
+                        String forecast = weatherService.getWeatherForecast(request.location(), period);
+                        // отправляем результат
+                        bot.sendTextMessage(chatId, forecast);
+                    } catch (Exception e) {
+                        handleError(chatId, e);
+                    }
+                });
+
+            } else if (CATEGORY_SET.contains(category)) {
                 List<SearchResult> searchResults = googleWebSearch.search(text, category);
                 String result = bot.generateResponseWithSearch(text, searchResults);
                 bot.sendTextMessage(chatId, result);
+
             } else {
                 String response = bot.generateResponse(text);
                 bot.sendTextMessage(chatId, response);
             }
+
         } catch (Exception e) {
             handleError(chatId, e);
         }
     }
+    private WeatherPeriod detectWeatherPeriod(String text) {
+        String lower = text.toLowerCase();
+
+        if (lower.contains("сегодня")) return WeatherPeriod.TODAY;
+        if (lower.contains("завтра")) return WeatherPeriod.TOMORROW;
+        if (lower.contains("неделя") || lower.contains("на неделю") || lower.contains("на выходные"))
+            return WeatherPeriod.THIS_WEEK;
+
+        // По умолчанию — на 3 дня
+        return WeatherPeriod.THIS_WEEK;
+    }
+
 
     /**
      * Обрабатывает ошибку, возникшую во время обработки запроса.
      * Отправляет пользователю сообщение об ошибке и логирует её.
      *
      * @param chatId - ID чата
-     * @param e - исключение
+     * @param e      - исключение
      */
     private void handleError(Long chatId, Exception e) {
         bot.sendTextMessage(chatId, "Произошла ошибка. Пожалуйста, попробуйте позже.");
