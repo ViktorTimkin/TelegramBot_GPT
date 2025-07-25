@@ -119,15 +119,13 @@ public class Handlers {
     private void handleText(Long chatId, String text) {
         try {
             Category category = RequestClassifier.classify(text);
-
             if (category == Category.WEATHER) {
                 executor.submit(() -> {
                     try {
-                        logger.info("Обнаружен запрос на погоду: {}", text);
                         // извлекаем название населённого пункта через GPT
                         WeatherRequest request = extractor.extractLocation(text);
                         if (request.location() == null || request.location().isBlank()) {
-                            bot.sendTextMessage(chatId, "Не удалось определить населённый пункт из запроса.");
+                            bot.sendTextMessage(chatId, "Не удалось определить населённый пункт.");
                             return;
                         }
                         // определяем период прогноза

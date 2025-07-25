@@ -19,7 +19,6 @@ public class WeatherService {
 
     public String getWeatherForecast(String location, WeatherPeriod period) {
         try {
-            logger.info("Пытаемся определить координаты для: {}", location);
             Coordinates coordinates = geocodeLocation(location);
             if (coordinates == null) {
                 return "Не удалось определить координаты для местности: " + location;
