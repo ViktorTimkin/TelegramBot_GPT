@@ -71,7 +71,7 @@ public class GoogleWebSearch {
 
                 List<SearchResult> results = new ArrayList<>();
                 Pattern validationPattern = getValidationPattern(category);
-                for (int i = 0; i < items.length() && results.size() < 3; i++) {
+                for (int i = 0; i < items.length() && results.size() < 4; i++) {
                     JSONObject it = items.getJSONObject(i);
                     String title = it.optString("title");
                     String link = it.optString("link");
@@ -101,9 +101,13 @@ public class GoogleWebSearch {
      */
     private String refineQuery(String query, Category category) {
         return switch (category) {
-            case PRICE -> query
-                    + " цена site:mvideo.ru OR site:ozon.ru OR site:dns-shop.ru " +
-                    "OR site:citilink.ru OR site:e-katalog.ru OR site:regard.ru OR site:yandex.market";
+            case PRICE -> query;
+/*                    + " цена site:ekatalog.com.ru " +
+                    "OR site:ozon.ru " +
+                    "OR site:citilink.ru " +
+                    "OR site:regard.ru " +
+                    "OR site:mvideo.ru " +
+                    "OR site:dns-shop.ru ";*/
             case ROUTE -> query + " платная дорога стоимость расстояние km";
             case NEWS -> query + " новости вчера сегодня за последние 24 часа";
             default -> query;
@@ -139,10 +143,6 @@ public class GoogleWebSearch {
      */
     private String fetchMainContent(String url) {
         try {
-/*            Document document = Jsoup.connect(url)
-                    .userAgent("Mozilla/5.0")
-                    .timeout(5000)
-                    .get();*/
             Document document = Jsoup.connect(url)
                     .userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36")
                     .header("Accept-Language", "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7")

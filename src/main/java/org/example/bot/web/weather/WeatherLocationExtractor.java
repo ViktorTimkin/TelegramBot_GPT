@@ -3,11 +3,13 @@ package org.example.bot.web.weather;
 import com.unfbx.chatgpt.entity.chat.*;
 import com.unfbx.chatgpt.OpenAiClient;
 import org.json.JSONObject;
-
 import java.util.Collections;
 
-
-// Этот класс можно будет вызывать из Handlers, когда Category == WEATHER
+/**
+ * Класс используется для извлечения названия населённого пункта
+ * и временного периода (сегодня, завтра, неделя) из пользовательского запроса о погоде.
+ * Извлекается с помощью OpenAI (GPT).
+ */
 public class WeatherLocationExtractor {
 
     private final OpenAiClient openAiClient;
@@ -16,6 +18,13 @@ public class WeatherLocationExtractor {
         this.openAiClient = openAiClient;
     }
 
+    /**
+     * Анализирует и извлекает название населённого пункта.
+     *
+     * @param userMessage текст сообщения пользователя
+     * @return {@link WeatherRequest}, содержащий название населённого пункта и период,
+     * либо null, если определить не удалось
+     */
     public WeatherRequest extractLocation(String userMessage) {
         String prompt = """
         Пользователь спрашивает о погоде. Извлеки из текста название населённого пункта в именительном падеже,
@@ -45,9 +54,11 @@ public class WeatherLocationExtractor {
         ChatCompletionResponse response = openAiClient.chatCompletion(request);
         String result = response.getChoices().getFirst().getMessage().getContent();
 
+        // Преобразуем результат в JSON и извлекаем данные
         JSONObject json = new JSONObject(result);
         String location = json.optString("location", null);
         String periodStr = json.optString("period", null);
+
         WeatherPeriod period = null;
         if (periodStr != null) {
             try {

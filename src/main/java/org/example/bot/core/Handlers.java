@@ -33,7 +33,6 @@ public class Handlers {
     private final GoogleWebSearch googleWebSearch;
     private final WeatherService weatherService;
     private final WeatherLocationExtractor extractor;
-    //private final BingWebSearch bingWebSearch;
     private static final Logger logger = LoggerFactory.getLogger(Handlers.class);
 
     public Handlers(BotGPT bot, ExecutorService executor) {
@@ -44,7 +43,6 @@ public class Handlers {
         this.googleWebSearch = new GoogleWebSearch(ApiConfig.getGoogleKey(), ApiConfig.getGoogleCx());
         this.weatherService = new WeatherService();
         this.extractor = new WeatherLocationExtractor(bot.getOpenAiClient());
-        //this.bingWebSearch = new BingWebSearch(ApiConfig.getBingKey());
     }
 
     /**
@@ -104,12 +102,6 @@ public class Handlers {
         }
     }
 
-    private static final Set<Category> CATEGORY_SET = EnumSet.of(
-            Category.PRICE,
-            Category.ROUTE,
-            Category.NEWS
-    );
-
     /**
      * Обрабатывает текстовое сообщение.
      *
@@ -119,6 +111,7 @@ public class Handlers {
     private void handleText(Long chatId, String text) {
         try {
             Category category = RequestClassifier.classify(text);
+            // Погода
             if (category == Category.WEATHER) {
                 executor.submit(() -> {
                     try {
@@ -138,7 +131,7 @@ public class Handlers {
                         handleError(chatId, e);
                     }
                 });
-
+                // Гуглить цены
             } else if (CATEGORY_SET.contains(category)) {
                 List<SearchResult> searchResults = googleWebSearch.search(text, category);
                 String result = bot.generateResponseWithSearch(text, searchResults);
@@ -153,16 +146,26 @@ public class Handlers {
             handleError(chatId, e);
         }
     }
+
+    private static final Set<Category> CATEGORY_SET = EnumSet.of(
+            Category.PRICE,
+            Category.ROUTE,
+            Category.NEWS
+    );
+
     private WeatherPeriod detectWeatherPeriod(String text) {
         String lower = text.toLowerCase();
 
-        if (lower.contains("сегодня")) return WeatherPeriod.TODAY;
-        if (lower.contains("завтра")) return WeatherPeriod.TOMORROW;
-        if (lower.contains("неделя") || lower.contains("на неделю") || lower.contains("на выходные"))
+        if (lower.contains("сегодня")) {
+            return WeatherPeriod.TODAY;
+        }
+        if (lower.contains("завтра")) {
+            return WeatherPeriod.TOMORROW;
+        }
+        if (lower.contains("неделя") || lower.contains("на неделю") || lower.contains("на выходные")) {
             return WeatherPeriod.THIS_WEEK;
-
-        // По умолчанию — на 3 дня
-        return WeatherPeriod.THIS_WEEK;
+        }
+        return WeatherPeriod.THIS_WEEK; // По умолчанию
     }
 
 
