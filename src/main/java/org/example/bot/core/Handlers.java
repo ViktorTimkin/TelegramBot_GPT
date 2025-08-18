@@ -132,13 +132,13 @@ public class Handlers {
                     }
                 });
                 // Гуглить цены
-            } else if (CATEGORY_SET.contains(category)) {
+/*            } else if (CATEGORY_SET.contains(category)) {
                 List<SearchResult> searchResults = googleWebSearch.search(text, category);
                 String result = bot.generateResponseWithSearch(text, searchResults);
-                bot.sendTextMessage(chatId, result);
+                bot.sendTextMessage(chatId, result);*/
 
             } else {
-                String response = bot.generateResponse(text);
+                String response = bot.generateResponse(text); //
                 bot.sendTextMessage(chatId, response);
             }
 

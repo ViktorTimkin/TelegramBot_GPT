@@ -32,6 +32,7 @@ public class ApiConfig {
         return Collections.singletonList(key);
     }
 
+
     public static String getTokenBot() {
         return properties.getProperty("telegram.bot.token");
     }
