@@ -113,6 +113,46 @@ public class BotGPT extends TelegramLongPollingBot {
             return "Произошла ошибка при взаимодействии с OpenAI.";
         }
     }
+
+    public String generateResponseWithSearch(String userText, List<SearchResult> searchResults) {
+        try {
+            // Формируем контекст с результатами поиска
+            StringBuilder context = new StringBuilder("Найдено в интернете по запросу:\n\n");
+            for (SearchResult r : searchResults) {
+                context.append("🔹 ").append(r.title()).append("\n")
+                        .append(r.snippet()).append("\n")
+                        .append(r.link()).append("\n\n");
+            }
+            context.append("Сформируй ответ, используя эти данные.");
+
+            // JSON-запрос для GPT-5
+            String body = """
+        {
+          "model": "gpt-5",
+          "messages": [
+            {"role": "system", "content": "Ты помощник, использующий факты из контекста."},
+            {"role": "user", "content": "%s"}
+          ]
+        }
+        """.formatted((userText + "\n\n" + context).replace("\"", "'"));
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.openai.com/v1/chat/completions"))
+                    .header("Content-Type", "application/json")
+                    .header("Authorization", "Bearer " + ApiConfig.getKeyOpenAi().get(0))
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            JsonNode json = objectMapper.readTree(response.body());
+            return json.at("/choices/0/message/content").asText();
+
+        } catch (Exception e) {
+            logger.error("Ошибка при вызове GPT-5 с Web Search", e);
+            return "Произошла ошибка при поиске информации.";
+        }
+    }
+
 /*    public String generateResponseWithSearch(String userText) {
         try {
             // Собираем JSON-запрос вручную
