@@ -42,7 +42,7 @@ public class Handlers {
         this.audioTranscriptions = new AudioTranscriptions(bot);
         this.googleWebSearch = new GoogleWebSearch(ApiConfig.getGoogleKey(), ApiConfig.getGoogleCx());
         this.weatherService = new WeatherService();
-        this.extractor = new WeatherLocationExtractor(bot.getOpenAiClient());
+        this.extractor = new WeatherLocationExtractor();
     }
 
     /**
@@ -117,16 +117,33 @@ public class Handlers {
                     try {
                         // извлекаем название населённого пункта через GPT
                         WeatherRequest request = extractor.extractLocation(text);
+                        System.out.println("DEBUG WeatherRequest = " + request);
                         if (request.location() == null || request.location().isBlank()) {
                             bot.sendTextMessage(chatId, "Не удалось определить населённый пункт.");
                             return;
                         }
+
                         // определяем период прогноза
                         WeatherPeriod period = detectWeatherPeriod(text);
+
                         // получаем прогноз
-                        String forecast = weatherService.getWeatherForecast(request.location(), period);
+                        String rawForecastJson  = weatherService.getWeatherForecast(request.location(), period);
+                        System.out.println("DEBUG rawForecastJson = " + rawForecastJson);
+
+                        if (rawForecastJson == null || rawForecastJson.isBlank()) {
+                            bot.sendTextMessage(chatId, "Не удалось получить прогноз погоды для " + request.location());
+                            return;
+                        }
+
+                        // передаём данные в OpenAi
+                        String prettyForecast = bot.generateWeatherResponse(request.location(), rawForecastJson);
+                        if (prettyForecast == null || prettyForecast.isBlank()) {
+                            System.out.println("DEBUG: generateWeatherResponse вернул пустой текст!");
+                            prettyForecast = "Не удалось сформировать ответ о погоде для " + request.location();
+                        }
+
                         // отправляем результат
-                        bot.sendTextMessage(chatId, forecast);
+                        bot.sendTextMessage(chatId, prettyForecast);
                     } catch (Exception e) {
                         handleError(chatId, e);
                     }

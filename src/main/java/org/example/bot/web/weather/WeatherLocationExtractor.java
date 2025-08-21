@@ -1,10 +1,16 @@
 package org.example.bot.web.weather;
 
-import com.unfbx.chatgpt.entity.chat.*;
-import com.unfbx.chatgpt.OpenAiClient;
-import org.json.JSONObject;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.example.bot.config.ApiConfig;
 
-import java.util.Collections;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * Класс используется для извлечения названия населённого пункта
@@ -12,12 +18,8 @@ import java.util.Collections;
  * Извлекается с помощью OpenAI (GPT).
  */
 public class WeatherLocationExtractor {
-
-    private final OpenAiClient openAiClient;
-
-    public WeatherLocationExtractor(OpenAiClient openAiClient) {
-        this.openAiClient = openAiClient;
-    }
+    private final HttpClient httpClient = HttpClient.newHttpClient();
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
      * Анализирует и извлекает название населённого пункта.
@@ -27,46 +29,57 @@ public class WeatherLocationExtractor {
      * либо null, если определить не удалось
      */
     public WeatherRequest extractLocation(String userMessage) {
-        String prompt = """
-                Пользователь спрашивает о погоде. Извлеки из текста название населённого пункта в именительном падеже,
-                и верни в JSON формате. Без пояснений.
-                
-                Формат:
-                { "location": "название" }
-                
-                Если нельзя определить населённый пункт, верни:
-                { "location": null }
-                
-                Сообщение:
-                %s
-                """.formatted(userMessage);
+        try {
+            String prompt = """
+                    Ты — извлекатель населённых пунктов.
+                    Пользователь спрашивает о погоде.
+                    Извлеки название населённого пункта в ИМЕНИТЕЛЬНОМ падеже.
+                    Верни ЧИСТЫЙ JSON без пояснений, без обёрток Markdown.
+                    
+                    Формат:
+                    { "location": "название" }
+                    
+                    Если нельзя определить населённый пункт, верни:
+                    { "location": null }
+                    
+                    Сообщение:
+                    %s
+                    """.formatted(userMessage);
 
-        Message message = Message.builder()
-                .role(BaseMessage.Role.USER)
-                .content(prompt)
-                .build();
+// Формируем JSON корректно
+            ObjectNode root = objectMapper.createObjectNode();
+            root.put("model", "gpt-5-mini");
 
-        ChatCompletion request = ChatCompletion.builder()
-                .model("gpt-3.5-turbo")
-                .messages(Collections.singletonList(message))
-                .temperature(0.2)
-                .build();
+            ArrayNode messages = root.putArray("messages");
+            ObjectNode userMessageNode = objectMapper.createObjectNode();
+            userMessageNode.put("role", "user");
+            userMessageNode.put("content", prompt);
+            messages.add(userMessageNode);
 
-        ChatCompletionResponse response = openAiClient.chatCompletion(request);
-        String result = response.getChoices().getFirst().getMessage().getContent();
+            String body = objectMapper.writeValueAsString(root);
 
-        // Преобразуем результат в JSON и извлекаем данные
-        JSONObject json = new JSONObject(result);
-        String location = json.optString("location", null);
-        String periodStr = json.optString("period", null);
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.openai.com/v1/chat/completions"))
+                    .header("Content-Type", "application/json")
+                    .header("Authorization", "Bearer " + ApiConfig.getKeyOpenAi().get(0))
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .build();
 
-        WeatherPeriod period = null;
-        if (periodStr != null) {
-            try {
-                period = WeatherPeriod.valueOf(periodStr);
-            } catch (IllegalArgumentException ignored) {
-            }
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            JsonNode jsonNode = objectMapper.readTree(response.body());
+            String content = jsonNode.at("/choices/0/message/content").asText();
+            content = content
+                    .replace("```json", "")
+                    .replace("```", "")
+                    .trim();
+            JsonNode parsed = objectMapper.readTree(content);
+            System.out.println("DEBUG full response = " + response.body());
+            String location = parsed.has("location") ? parsed.get("location").asText(null) : null;
+            return new WeatherRequest(location, null);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return new WeatherRequest(null, null);
         }
-        return new WeatherRequest(location, period);
     }
 }

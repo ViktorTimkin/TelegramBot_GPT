@@ -1,8 +1,9 @@
 package org.example.bot.core;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.unfbx.chatgpt.OpenAiClient;
-import com.unfbx.chatgpt.entity.chat.*;
 import org.example.bot.config.ApiConfig;
 import org.example.bot.web.price.SearchResult;
 import org.slf4j.Logger;
@@ -11,17 +12,17 @@ import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
+
 import java.net.http.HttpClient;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-
 
 
 /**
@@ -52,6 +53,7 @@ public class BotGPT extends TelegramLongPollingBot {
     public OpenAiClient getOpenAiClient() {
         return openAiClient;
     }
+
     /**
      * Метод, вызываемый телеграммным API при получении нового обновления.
      * Вся обработка в классе {@link Handlers}.
@@ -67,7 +69,7 @@ public class BotGPT extends TelegramLongPollingBot {
      * Отправляет текстовое сообщение в чат.
      *
      * @param chatId - идентификатор чата
-     * @param text - текст, который нужно отправить
+     * @param text   - текст, который нужно отправить
      */
     public void sendTextMessage(Long chatId, String text) {
         SendMessage message = new SendMessage();
@@ -81,17 +83,18 @@ public class BotGPT extends TelegramLongPollingBot {
             logger.error("Ошибка при отправке сообщения в Telegram", e);
         }
     }
+
     public String generateResponse(String userText) {
         try {
             // JSON тела запроса
             String body = """
-                {
-                  "model": "gpt-5",
-                  "messages": [
-                    {"role": "user", "content": "%s"}
-                  ]
-                }
-                """.formatted(userText.replace("\"", "'"));
+                    {
+                      "model": "gpt-5",
+                      "messages": [
+                        {"role": "user", "content": "%s"}
+                      ]
+                    }
+                    """.formatted(userText.replace("\"", "'"));
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("https://api.openai.com/v1/chat/completions"))
@@ -127,14 +130,14 @@ public class BotGPT extends TelegramLongPollingBot {
 
             // JSON-запрос для GPT-5
             String body = """
-        {
-          "model": "gpt-5",
-          "messages": [
-            {"role": "system", "content": "Ты помощник, использующий факты из контекста."},
-            {"role": "user", "content": "%s"}
-          ]
-        }
-        """.formatted((userText + "\n\n" + context).replace("\"", "'"));
+                    {
+                      "model": "gpt-5",
+                      "messages": [
+                        {"role": "system", "content": "Ты помощник, использующий факты из контекста."},
+                        {"role": "user", "content": "%s"}
+                      ]
+                    }
+                    """.formatted((userText + "\n\n" + context).replace("\"", "'"));
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("https://api.openai.com/v1/chat/completions"))
@@ -153,71 +156,51 @@ public class BotGPT extends TelegramLongPollingBot {
         }
     }
 
-
-    /**
-     * Отправляет запрос к OpenAI на генерацию текста и возвращает ответ.
-     *
-     * @param userText - текст пользователя
-     * @return ответ сгенерированный OpenAI;
-     */
-/*    public String generateResponse(String userText) {
+    public String generateWeatherResponse(String location, String rawWeatherJson) {
         try {
-            Message userMessage = Message.builder()
-                    .role(BaseMessage.Role.USER)
-                    .content(userText)
+            // Промпт для GPT-5
+            String prompt = """
+            У нас есть данные о погоде (формат JSON):
+            %s
+
+            Игнорируй все форматы и JSON. Составь дружелюбный прогноз на русском языке в 3–4 предложения с эмодзи.
+            """.formatted(rawWeatherJson);
+
+            // Создаём JSON тела запроса безопасно через ObjectMapper
+            ObjectNode root = objectMapper.createObjectNode();
+            root.put("model", "gpt-5");
+
+            ArrayNode messages = root.putArray("messages");
+            ObjectNode userMessageNode = objectMapper.createObjectNode();
+            userMessageNode.put("role", "user");
+            userMessageNode.put("content", prompt);
+            messages.add(userMessageNode);
+
+            String body = objectMapper.writeValueAsString(root);
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.openai.com/v1/chat/completions"))
+                    .header("Content-Type", "application/json")
+                    .header("Authorization", "Bearer " + ApiConfig.getKeyOpenAi().get(0))
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
                     .build();
 
-            ChatCompletion request = ChatCompletion.builder()
-                    .model("gpt-5")
-                    .messages(Collections.singletonList(userMessage))
-                    .build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
-            logger.info("Запрос к OpenAI: {}", request);
+            // Парсим ответ
+            JsonNode jsonNode = objectMapper.readTree(response.body());
+            String content = jsonNode.at("/choices/0/message/content").asText();
 
-            ChatCompletionResponse response = openAiClient.chatCompletion(request);
-            return response.getChoices().getFirst().getMessage().getContent();
+            if (content == null || content.isBlank()) {
+                return "К сожалению, не удалось сформировать прогноз для " + location;
+            }
+
+            return content.trim();
+
         } catch (Exception e) {
-            logger.error("Ошибка при вызове OpenAI API", e);
-            return "Произошла ошибка при взаимодействии с OpenAI либо бот отключен.";
+            logger.error("Ошибка при генерации прогноза через GPT-5", e);
+            return "Не удалось сформировать прогноз.";
         }
-    }*/
+    }
 
-    /**
-     * Получает информацию 3-4 сайтов и вместе с запросом отправляет в OpenAI и возвращает ответ
-     * @param userText - текст пользователя
-     * @param searchResults - содержит информацию первых 3-4 сайтов
-     * @return ответ сгенерированный OpenAI;
-     */
-/*    public String generateResponseWithSearch(String userText, List<SearchResult> searchResults) {
-        StringBuilder context = new StringBuilder(
-                "Найдено в интернете по запросу:\n\n"
-        );
-        for (SearchResult r : searchResults) {
-            context.append("🔹 ").append(r.title()).append("\n")
-                    .append(r.snippet()).append("\n")
-                    .append(r.content()).append("\n")
-                    .append(r.link()).append("\n\n");
-        }
-        context.append("По этим данным сформируй чёткий ответ.");
-
-        Message user  = Message.builder()
-                .role(BaseMessage.Role.USER)
-                .content(userText + "\n\n" + context)
-                .build();
-
-        ChatCompletion request = ChatCompletion.builder()
-                .model("gpt-5")
-                .messages(List.of(
-                        Message.builder()
-                                .role(BaseMessage.Role.SYSTEM)
-                                .content("Ты помощник, используешь факты из контекста выше.")
-                                .build(),
-                        user
-                ))
-                .maxTokens(800)
-                .build();
-        logger.info("Запрос: {}", request);
-        ChatCompletionResponse response = openAiClient.chatCompletion(request);
-        return response.getChoices().getFirst().getMessage().getContent();
-    }*/
 }
