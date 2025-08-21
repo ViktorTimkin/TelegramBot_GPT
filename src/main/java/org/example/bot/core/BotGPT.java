@@ -153,63 +153,6 @@ public class BotGPT extends TelegramLongPollingBot {
         }
     }
 
-/*    public String generateResponseWithSearch(String userText) {
-        try {
-            // Собираем JSON-запрос вручную
-            String body = """
-        {
-          "model": "gpt-5",
-          "messages": [
-            {"role": "user", "content": "%s"}
-          ],
-          "tools": [
-            {"type": "function"}
-          ]
-        }
-        """.formatted(userText.replace("\"", "'"));
-
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("https://api.openai.com/v1/chat/completions"))
-                    .header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + "***REMOVED***")
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
-                    .build();
-
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-
-            logger.info("Ответ от OpenAI: {}", response.body());
-
-            // Достаём контент из JSON
-            JsonNode json = objectMapper.readTree(response.body());
-            String text = json.at("/choices/0/message/content").asText();
-
-            // Проверяем, есть ли tool_calls → тогда добавляем ссылки
-            JsonNode toolCalls = json.at("/choices/0/message/tool_calls");
-            if (!toolCalls.isMissingNode()) {
-                StringBuilder links = new StringBuilder("\n\n🔗 Источники:\n");
-                for (JsonNode tool : toolCalls) {
-                    JsonNode results = tool.get("search_results");
-                    if (results != null && results.isArray()) {
-                        for (JsonNode r : results) {
-                            links.append("• ")
-                                    .append(r.get("title").asText())
-                                    .append(" — ")
-                                    .append(r.get("url").asText())
-                                    .append("\n");
-                        }
-                    }
-                }
-                text += links.toString();
-            }
-
-            return text;
-
-        } catch (Exception e) {
-            logger.error("Ошибка при вызове OpenAI API с Web Search", e);
-            return "Произошла ошибка при поиске информации.";
-        }
-    }*/
-
 
     /**
      * Отправляет запрос к OpenAI на генерацию текста и возвращает ответ.

@@ -11,14 +11,12 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 /**
  * Класс получает прогноз погоды по геолокации
  * с использованием OpenStreetMap (Nominatim) и Open-Meteo API.
- * Формирует текст пользователю с рекомендациями.
+ * Получает сырой JSON с данными для отправки в OpenAI.
  */
 public class WeatherService {
     private static final OkHttpClient client = new OkHttpClient();
@@ -111,8 +109,6 @@ public class WeatherService {
             JSONArray precip = daily.getJSONArray("precipitation_sum");
             JSONArray wind = daily.getJSONArray("windspeed_10m_max");
 
-            StringBuilder sb = new StringBuilder("📍 Прогноз погоды, *" + location + "*:\n\n");
-
             int startIndex = switch (period) {
                 case TODAY -> 0;
                 case TOMORROW -> 1;
@@ -123,87 +119,25 @@ public class WeatherService {
                 case THIS_WEEK -> Math.min(dates.length(), 5); // на 5 дней
             };
 
+            JSONArray result = new JSONArray();
             for (int i = startIndex; i < endIndex; i++) {
-                String date = formatDate(dates.getString(i));
-                String icon = getWeatherIcon(codes.getInt(i));
-                double min = tMin.getDouble(i);
-                double max = tMax.getDouble(i);
-                double rain = precip.getDouble(i);
-                double windSpeed = wind.getDouble(i);
-                String windEmoji = getWindEmoji(windSpeed);
-
-                sb.append(String.format("📅 *%s*\n", date));
-                sb.append(String.format("%s\n", icon));
-                sb.append(String.format("🌡️ %.1f°C / %.1f°C\n", min, max));
-                sb.append(String.format("💧 Осадки: %.1f мм\n", rain));
-                sb.append(String.format("🌬️ Ветер: %.1f м/с %s\n\n", windSpeed, windEmoji));
-                sb.append(generateAdvice(max, rain, windSpeed)).append("\n\n");
+                JSONObject day = new JSONObject();
+                day.put("date", dates.getString(i));
+                day.put("weather_code", codes.getInt(i));
+                day.put("temp_min", tMin.getDouble(i));
+                day.put("temp_max", tMax.getDouble(i));
+                day.put("precipitation", precip.getDouble(i));
+                day.put("wind_speed", wind.getDouble(i));
+                result.put(day);
             }
-            return sb.toString().trim();
+
+            // возвращаем JSON строку
+            JSONObject output = new JSONObject();
+            output.put("location", location);
+            output.put("forecast", result);
+
+            return output.toString();
         }
-    }
-
-    /**
-     * Форматирует дату в формат ДД.ММ.ГГГГ.
-     */
-    private String formatDate(String dateStr) {
-        LocalDate date = LocalDate.parse(dateStr);
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy", new Locale("ru"));
-        return date.format(formatter);
-    }
-
-    /**
-     * Возвращает эмодзи по погодному коду Open-Meteo.
-     */
-    private String getWeatherIcon(int code) {
-        return switch (code) {
-            case 0 -> "☀️ Ясно";
-            case 1 -> "🌤️ В основном ясно";
-            case 2 -> "⛅ Частично облачно";
-            case 3 -> "☁️ Пасмурно";
-            case 45, 48 -> "🌫️ Туман";
-            case 51, 53, 55, 56, 57 -> "🌦️ Моросящий дождь";
-            case 61, 63, 65, 66, 67 -> "🌧️ Дождь";
-            case 71, 73, 75, 77 -> "❄️ Снег";
-            case 80, 81, 82 -> "🌧️ Ливень";
-            case 95, 96, 99 -> "⛈️ Гроза";
-            default -> "🌈 Неизвестно";
-        };
-    }
-
-    /**
-     * Возвращает эмодзи в зависимости от силы ветра.
-     */
-    private String getWindEmoji(double speed) {
-        if (speed < 5) return "🍃";
-        if (speed < 10) return "🌬️";
-        if (speed < 20) return "💨";
-        return "🌪️";
-    }
-
-    /**
-     * Формирует советы для пользователя на основе температуры, осадков и ветра.
-     */
-    private String generateAdvice(double maxTemp, double rain, double wind) {
-        StringBuilder advice = new StringBuilder("📌 *Рекомендации:*\n");
-
-        // температура
-        if (maxTemp >= 30) advice.append("🥵 Очень жарко — избегайте солнца и пейте воду.\n");
-        else if (maxTemp >= 26) advice.append("🌞 Жарко — лёгкая одежда и вода не помешают.\n");
-        else if (maxTemp >= 18) advice.append("🌤️ Тепло — комфортная температура.\n");
-        else if (maxTemp >= 12) advice.append("🍂 Прохладно — лучше надеть кофту или куртку.\n");
-        else advice.append("🧥 Холодно — оденьтесь теплее.\n");
-
-        // осадки
-        if (rain > 10) advice.append("🌧️ Сильный дождь — зонт и непромокаемая обувь обязательны. Есть надувная лодка? Берите!\n");
-        else if (rain > 2) advice.append("☔ Возможен дождь — возьмите зонт на всякий случай.\n");
-        else if (rain > 0) advice.append("🌦️ Лёгкий дождик — по ситуации.\n");
-
-        // ветер
-        if (wind >= 15) advice.append("🌬️ Сильный ветер — будьте осторожны на улице.\n");
-        else if (wind >= 8) advice.append("🍃 Ветрено — не забудьте куртку с капюшоном.\n");
-
-        return advice.toString();
     }
 
     public record Coordinates(double lat, double lon) {

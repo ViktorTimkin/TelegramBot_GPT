@@ -3,6 +3,7 @@ package org.example.bot.web.weather;
 import com.unfbx.chatgpt.entity.chat.*;
 import com.unfbx.chatgpt.OpenAiClient;
 import org.json.JSONObject;
+
 import java.util.Collections;
 
 /**
@@ -27,18 +28,18 @@ public class WeatherLocationExtractor {
      */
     public WeatherRequest extractLocation(String userMessage) {
         String prompt = """
-        Пользователь спрашивает о погоде. Извлеки из текста название населённого пункта в именительном падеже,
-        и верни в JSON формате. Без пояснений.
-
-        Формат:
-        { "location": "название" }
-
-        Если нельзя определить населённый пункт, верни:
-        { "location": null }
-
-        Сообщение:
-        %s
-        """.formatted(userMessage);
+                Пользователь спрашивает о погоде. Извлеки из текста название населённого пункта в именительном падеже,
+                и верни в JSON формате. Без пояснений.
+                
+                Формат:
+                { "location": "название" }
+                
+                Если нельзя определить населённый пункт, верни:
+                { "location": null }
+                
+                Сообщение:
+                %s
+                """.formatted(userMessage);
 
         Message message = Message.builder()
                 .role(BaseMessage.Role.USER)
@@ -46,7 +47,7 @@ public class WeatherLocationExtractor {
                 .build();
 
         ChatCompletion request = ChatCompletion.builder()
-                .model("gpt-4o")
+                .model("gpt-3.5-turbo")
                 .messages(Collections.singletonList(message))
                 .temperature(0.2)
                 .build();
