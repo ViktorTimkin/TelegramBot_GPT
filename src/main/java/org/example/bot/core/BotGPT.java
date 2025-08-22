@@ -84,6 +84,12 @@ public class BotGPT extends TelegramLongPollingBot {
         }
     }
 
+    /**
+     * Отправляет текстовое сообщение пользователя напрямую в OpenAI GPT-5 и возвращает сгенерированный ответ.
+     *
+     * @param userText - текстовое сообщение пользователя
+     * @return - сгенерированный ответ
+     */
     public String generateResponse(String userText) {
         try {
             // JSON тела запроса
@@ -117,27 +123,45 @@ public class BotGPT extends TelegramLongPollingBot {
         }
     }
 
+    /**
+     * Отправляет запрос в OpenAI GPT-5 с учётом результатов поиска в интернете
+     * и возвращает сгенерированный ответ.
+     *
+     * @param userText - запрос пользователя
+     * @param searchResults - результаты поиска, используется в качестве контекста
+     * @return - сгенерированный ответ
+     */
     public String generateResponseWithSearch(String userText, List<SearchResult> searchResults) {
         try {
-            // Формируем контекст с результатами поиска
-            StringBuilder context = new StringBuilder("Найдено в интернете по запросу:\n\n");
-            for (SearchResult r : searchResults) {
-                context.append("🔹 ").append(r.title()).append("\n")
-                        .append(r.snippet()).append("\n")
-                        .append(r.link()).append("\n\n");
+            StringBuilder context = new StringBuilder();
+            if (!searchResults.isEmpty()) {
+                context.append("Найдено в интернете по запросу:\n\n");
+                for (SearchResult r : searchResults) {
+                    context.append("🔹 ").append(r.title()).append("\n")
+                            .append(r.snippet()).append("\n")
+                            .append(r.link()).append("\n\n");
+                }
+                context.append("Сформируй ответ, используя эти данные.");
             }
-            context.append("Сформируй ответ, используя эти данные.");
 
-            // JSON-запрос для GPT-5
-            String body = """
-                    {
-                      "model": "gpt-5",
-                      "messages": [
-                        {"role": "system", "content": "Ты помощник, использующий факты из контекста."},
-                        {"role": "user", "content": "%s"}
-                      ]
-                    }
-                    """.formatted((userText + "\n\n" + context).replace("\"", "'"));
+            // Формируем JSON через Jackson для безопасности
+            ObjectNode root = objectMapper.createObjectNode();
+            root.put("model", "gpt-5");
+
+            ArrayNode messages = objectMapper.createArrayNode();
+
+            messages.addObject()
+                    .put("role", "system")
+                    .put("content", "Ты помощник. Используй данные из контекста поиска, если они есть. " +
+                            "Если информации в контексте нет — отвечай по своим знаниям, но явно укажи, что это не из поиска.");
+
+            messages.addObject()
+                    .put("role", "user")
+                    .put("content", userText + (context.length() > 0 ? "\n\n" + context : ""));
+
+            root.set("messages", messages);
+
+            String body = objectMapper.writeValueAsString(root);
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("https://api.openai.com/v1/chat/completions"))
@@ -148,6 +172,7 @@ public class BotGPT extends TelegramLongPollingBot {
 
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
             JsonNode json = objectMapper.readTree(response.body());
+
             return json.at("/choices/0/message/content").asText();
 
         } catch (Exception e) {
@@ -156,14 +181,20 @@ public class BotGPT extends TelegramLongPollingBot {
         }
     }
 
+    /**
+     * Генерирует прогноз погоды
+     *
+     * @param location - название локации для которой нужен прогноз
+     * @param rawWeatherJson - данные пришедшие из погодного API в формате JSON
+     * @return - прогноз погоды
+     */
     public String generateWeatherResponse(String location, String rawWeatherJson) {
         try {
-            // Промпт для GPT-5
             String prompt = """
             У нас есть данные о погоде (формат JSON):
             %s
 
-            Игнорируй все форматы и JSON. Составь дружелюбный прогноз на русском языке в 3–4 предложения с эмодзи.
+            Игнорируй все форматы и JSON. Составь короткий дружелюбный прогноз. Каждый параметр с новой строки, на русском языке в 3–4 предложения с эмодзи.
             """.formatted(rawWeatherJson);
 
             // Создаём JSON тела запроса безопасно через ObjectMapper
@@ -202,5 +233,4 @@ public class BotGPT extends TelegramLongPollingBot {
             return "Не удалось сформировать прогноз.";
         }
     }
-
 }

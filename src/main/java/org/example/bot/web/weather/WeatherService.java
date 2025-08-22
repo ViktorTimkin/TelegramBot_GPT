@@ -101,7 +101,6 @@ public class WeatherService {
 
             JSONObject json = new JSONObject(response.body().string());
             JSONObject daily = json.getJSONObject("daily");
-
             JSONArray dates = daily.getJSONArray("time");
             JSONArray codes = daily.getJSONArray("weathercode");
             JSONArray tMin = daily.getJSONArray("temperature_2m_min");

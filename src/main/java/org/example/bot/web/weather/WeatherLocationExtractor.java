@@ -46,7 +46,7 @@ public class WeatherLocationExtractor {
                     %s
                     """.formatted(userMessage);
 
-// Формируем JSON корректно
+            // Формируем JSON корректно
             ObjectNode root = objectMapper.createObjectNode();
             root.put("model", "gpt-5-mini");
 
@@ -74,7 +74,6 @@ public class WeatherLocationExtractor {
                     .replace("```", "")
                     .trim();
             JsonNode parsed = objectMapper.readTree(content);
-            System.out.println("DEBUG full response = " + response.body());
             String location = parsed.has("location") ? parsed.get("location").asText(null) : null;
             return new WeatherRequest(location, null);
         } catch (Exception e) {
