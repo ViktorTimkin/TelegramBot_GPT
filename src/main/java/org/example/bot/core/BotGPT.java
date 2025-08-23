@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.unfbx.chatgpt.OpenAiClient;
 import org.example.bot.config.ApiConfig;
+import org.example.bot.exception.OpenAiServiceException;
 import org.example.bot.web.price.SearchResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,6 +14,7 @@ import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
+import java.io.IOException;
 import java.net.http.HttpClient;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -111,15 +113,16 @@ public class BotGPT extends TelegramLongPollingBot {
 
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
-            logger.info("Ответ от OpenAI: {}", response.body());
-
             // Достаём текст ответа
             JsonNode json = objectMapper.readTree(response.body());
             return json.at("/choices/0/message/content").asText();
 
+        } catch (IOException | InterruptedException e) {
+            logger.error("Ошибка сети при вызове OpenAI", e);
+            throw new OpenAiServiceException("Проблема с сетью или OpenAI API", e);
         } catch (Exception e) {
-            logger.error("Ошибка при прямом вызове OpenAI API", e);
-            return "Произошла ошибка при взаимодействии с OpenAI.";
+            logger.error("Неизвестная ошибка при работе с OpenAI", e);
+            throw new OpenAiServiceException("Неизвестная ошибка", e);
         }
     }
 
@@ -175,9 +178,12 @@ public class BotGPT extends TelegramLongPollingBot {
 
             return json.at("/choices/0/message/content").asText();
 
+        } catch (IOException | InterruptedException e) {
+            logger.error("Ошибка сети при вызове OpenAI", e);
+            throw new OpenAiServiceException("Проблема с сетью или OpenAI API", e);
         } catch (Exception e) {
-            logger.error("Ошибка при вызове GPT-5 с Web Search", e);
-            return "Произошла ошибка при поиске информации.";
+            logger.error("Неизвестная ошибка при работе с OpenAI", e);
+            throw new OpenAiServiceException("Неизвестная ошибка", e);
         }
     }
 
@@ -228,9 +234,12 @@ public class BotGPT extends TelegramLongPollingBot {
 
             return content.trim();
 
+        } catch (IOException | InterruptedException e) {
+            logger.error("Ошибка сети при вызове OpenAI", e);
+            throw new OpenAiServiceException("Проблема с сетью или OpenAI API", e);
         } catch (Exception e) {
-            logger.error("Ошибка при генерации прогноза через GPT-5", e);
-            return "Не удалось сформировать прогноз.";
+            logger.error("Неизвестная ошибка при работе с OpenAI", e);
+            throw new OpenAiServiceException("Неизвестная ошибка", e);
         }
     }
 }

@@ -15,7 +15,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 /**
  * Класс используется для извлечения названия населённого пункта
  * и временного периода (сегодня, завтра, неделя) из пользовательского запроса о погоде.
- * Извлекается с помощью OpenAI (GPT).
+ * Извлекается с помощью gpt.
  */
 public class WeatherLocationExtractor {
     private final HttpClient httpClient = HttpClient.newHttpClient();
@@ -46,7 +46,7 @@ public class WeatherLocationExtractor {
                     %s
                     """.formatted(userMessage);
 
-            // Формируем JSON корректно
+            // Формируем JSON
             ObjectNode root = objectMapper.createObjectNode();
             root.put("model", "gpt-5-mini");
 
@@ -64,7 +64,6 @@ public class WeatherLocationExtractor {
                     .header("Authorization", "Bearer " + ApiConfig.getKeyOpenAi().get(0))
                     .POST(HttpRequest.BodyPublishers.ofString(body))
                     .build();
-
 
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
             JsonNode jsonNode = objectMapper.readTree(response.body());

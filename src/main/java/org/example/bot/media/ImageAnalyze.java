@@ -79,9 +79,7 @@ public class ImageAnalyze {
         //теперь нужно получить как то filePath и обратиться к серверу телеги через url
         String filePath = telegramFile.getFilePath();
 
-
         String urlPath = "https://api.telegram.org/file/bot" + ApiConfig.getTokenBot() + "/" + filePath;
-        // может поменять на рандом?
         String filename = filePath.substring(filePath.lastIndexOf('/') + 1); //имя формируем из пути
         try (InputStream inputStream = new URL(urlPath).openStream()) {
             byte[] imageByte = inputStream.readAllBytes();
@@ -153,8 +151,6 @@ public class ImageAnalyze {
                 }
                 """.formatted(escapeJson(userText), mimeType, base64Image);
 
-        log.info("OpenAI JSON: {}", json);
-
         MediaType mediaType = MediaType.parse("application/json");
         RequestBody body = RequestBody.create(mediaType, json);
         Request request = new Request.Builder()
@@ -176,7 +172,6 @@ public class ImageAnalyze {
                     .getJSONObject("message")
                     .getString("content");
 
-            log.info("Успешный ответ от OpenAI");
             return content;
         }
     }

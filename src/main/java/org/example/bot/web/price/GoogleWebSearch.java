@@ -41,7 +41,7 @@ public class GoogleWebSearch {
      * Основной метод - выполняет поиск в Google Custom Search по запросу с учётом категории.
      * Автоматически уточняет запрос под нужную категорию и фильтрует нерелевантные результаты.
      *
-     * @param query - текст запроса пользователя
+     * @param query    - текст запроса пользователя
      * @param category - категория запроса
      * @return всю информацию трёх первых сайтов
      */
@@ -55,18 +55,15 @@ public class GoogleWebSearch {
                     + "&q=" + encodedQuery
                     + "&num=6"; //+ "&sort=date"
 
-            logger.debug("Google URL: {}", url);
-            try (Response resp = client.newCall(
-                    new Request.Builder().url(url).get().build()
-            ).execute()) {
+            //logger.debug("Google URL: {}", url);
+            try (Response response = client.newCall(new Request.Builder().url(url).get().build()).execute()) {
 
-                if (!resp.isSuccessful()) {
-                    logger.error("Ошибка при поиске: {} {}", resp.code(), resp.message());
+                if (!response.isSuccessful()) {
+                    logger.error("Ошибка при поиске: {} {}", response.code(), response.message());
                     return List.of();
                 }
 
-                JSONArray items = new JSONObject(resp.body().string())
-                        .optJSONArray("items");
+                JSONArray items = new JSONObject(response.body().string()).optJSONArray("items");
                 if (items == null) return List.of();
 
                 List<SearchResult> results = new ArrayList<>();
@@ -95,7 +92,8 @@ public class GoogleWebSearch {
 
     /**
      * Дополнение к запросу пользователя для каждой категории, для более точного поиска
-     * @param query - запрос пользователя
+     *
+     * @param query    - запрос пользователя
      * @param category - категории поиска в сети
      * @return полный текст запроса
      */
@@ -133,9 +131,9 @@ public class GoogleWebSearch {
      * Извлекает текстовый контент с веб-страницы.
      * Метод подключается к URL, парсит HTML-документ с помощью Jsoup
      * и пытается найти основной текст страницы.
-     * Приоритет отдаётся элементам main и article.
+     * Приоритет - main и article.
      * Если они отсутствуют, используется весь body документ.
-     * Извлекаются только текстовые блоки из тегов: h1, h2, p, li, strong
+     * Извлекаются только текстовые блоки из: h1, h2, p, li, strong
      * Ограничение: не более 800 символов.
      *
      * @param url - ссылка на HTML-страницу, с которой извлекается текст

@@ -1,6 +1,7 @@
 package org.example.bot.core;
 
 import org.example.bot.config.ApiConfig;
+import org.example.bot.exception.OpenAiServiceException;
 import org.example.bot.media.AudioTranscriptions;
 import org.example.bot.media.ImageAnalyze;
 import org.example.bot.web.*;
@@ -138,14 +139,13 @@ public class Handlers {
                         handleError(chatId, e);
                     }
                 });
-                // Гуглить цены
+                // Гуглить
             } else if (CATEGORY_SET.contains(category)) {
                 List<SearchResult> searchResults = googleWebSearch.search(text, category);
                 String result = bot.generateResponseWithSearch(text, searchResults);
                 bot.sendTextMessage(chatId, result);
-
             } else {
-                String response = bot.generateResponse(text); //
+                String response = bot.generateResponse(text);
                 bot.sendTextMessage(chatId, response);
             }
 
@@ -178,13 +178,21 @@ public class Handlers {
 
     /**
      * Обрабатывает ошибку, возникшую во время обработки запроса.
-     * Отправляет пользователю сообщение об ошибке и логирует её.
+     * В зависимости от типа ошибки возвращает пользователю разные сообщения.
      *
      * @param chatId - ID чата
      * @param e      - исключение
      */
     private void handleError(Long chatId, Exception e) {
-        bot.sendTextMessage(chatId, "Произошла ошибка. Пожалуйста, попробуйте позже.");
-        logger.error("Ошибка при обработке запроса", e);
+        if (e instanceof OpenAiServiceException) {
+            // Ошибка связана с OpenAI
+            logger.warn("Проблема с OpenAI API: {}", e.getMessage());
+            bot.sendTextMessage(chatId,"Сейчас не удаётся получить ответ от OpenAI. Попробуйте чуть позже");
+        } else {
+            // любая другая ошибка (внутренние баги, неожиданные исключения)
+            logger.error("Неожиданная ошибка при обработке запроса", e);
+            bot.sendTextMessage(chatId,
+                    "Произошла внутренняя ошибка. Попробуйте позже.");
+        }
     }
 }
