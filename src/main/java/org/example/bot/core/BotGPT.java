@@ -1,11 +1,10 @@
 package org.example.bot.core;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.unfbx.chatgpt.OpenAiClient;
 import org.example.bot.config.ApiConfig;
 import org.example.bot.exception.OpenAiServiceException;
+import org.example.bot.util.OpenAiRequestBuilder;
 import org.example.bot.web.price.SearchResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,7 +18,6 @@ import java.net.http.HttpClient;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
@@ -33,9 +31,6 @@ import java.util.concurrent.Executors;
  */
 public class BotGPT extends TelegramLongPollingBot {
 
-    private final OpenAiClient openAiClient = OpenAiClient.builder()
-            .apiKey(ApiConfig.getKeyOpenAi())
-            .build();
     private final ExecutorService executor = Executors.newFixedThreadPool(4);
     private final Handlers handlers = new Handlers(this, executor);
     private final Logger logger = LoggerFactory.getLogger(BotGPT.class);
@@ -52,9 +47,6 @@ public class BotGPT extends TelegramLongPollingBot {
         return ApiConfig.getTokenBot();
     }
 
-    public OpenAiClient getOpenAiClient() {
-        return openAiClient;
-    }
 
     /**
      * Метод, вызываемый телеграммным API при получении нового обновления.
@@ -95,27 +87,13 @@ public class BotGPT extends TelegramLongPollingBot {
     public String generateResponse(String userText) {
         try {
             // JSON тела запроса
-            String body = """
-                    {
-                      "model": "gpt-5",
-                      "messages": [
-                        {"role": "user", "content": "%s"}
-                      ]
-                    }
-                    """.formatted(userText.replace("\"", "'"));
+            ObjectNode bodyJson = OpenAiRequestBuilder.buildDefaultChatRequest(userText);
 
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("https://api.openai.com/v1/chat/completions"))
-                    .header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + ApiConfig.getKeyOpenAi().get(0))
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
-                    .build();
-
+            HttpRequest request = OpenAiRequestBuilder.buildHttpRequest(bodyJson, ApiConfig.getKeyOpenAi().get(0));
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
             // Достаём текст ответа
-            JsonNode json = objectMapper.readTree(response.body());
-            return json.at("/choices/0/message/content").asText();
+            return extractContent(response);
 
         } catch (IOException | InterruptedException e) {
             logger.error("Ошибка сети при вызове OpenAI", e);
@@ -147,36 +125,15 @@ public class BotGPT extends TelegramLongPollingBot {
                 context.append("Сформируй ответ, используя эти данные.");
             }
 
-            // Формируем JSON через Jackson для безопасности
-            ObjectNode root = objectMapper.createObjectNode();
-            root.put("model", "gpt-5");
+            ObjectNode bodyJson = OpenAiRequestBuilder.buildDefaultChatRequestWithSystem(
+                    "Ты помощник. Используй данные из контекста поиска, если они есть. " +
+                            "Если информации в контексте нет — отвечай по своим знаниям, но явно укажи, что это не из поиска.",
+                    userText + (context.length() > 0 ? "\n\n" + context : ""));
 
-            ArrayNode messages = objectMapper.createArrayNode();
-
-            messages.addObject()
-                    .put("role", "system")
-                    .put("content", "Ты помощник. Используй данные из контекста поиска, если они есть. " +
-                            "Если информации в контексте нет — отвечай по своим знаниям, но явно укажи, что это не из поиска.");
-
-            messages.addObject()
-                    .put("role", "user")
-                    .put("content", userText + (context.length() > 0 ? "\n\n" + context : ""));
-
-            root.set("messages", messages);
-
-            String body = objectMapper.writeValueAsString(root);
-
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("https://api.openai.com/v1/chat/completions"))
-                    .header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + ApiConfig.getKeyOpenAi().get(0))
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
-                    .build();
-
+            HttpRequest request = OpenAiRequestBuilder.buildHttpRequest(bodyJson, ApiConfig.getKeyOpenAi().get(0));
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            JsonNode json = objectMapper.readTree(response.body());
 
-            return json.at("/choices/0/message/content").asText();
+            return extractContent(response);
 
         } catch (IOException | InterruptedException e) {
             logger.error("Ошибка сети при вызове OpenAI", e);
@@ -203,30 +160,12 @@ public class BotGPT extends TelegramLongPollingBot {
             Игнорируй все форматы и JSON. Составь короткий дружелюбный прогноз. Каждый параметр с новой строки, на русском языке в 3–4 предложения с эмодзи.
             """.formatted(rawWeatherJson);
 
-            // Создаём JSON тела запроса безопасно через ObjectMapper
-            ObjectNode root = objectMapper.createObjectNode();
-            root.put("model", "gpt-5");
+            ObjectNode bodyJson = OpenAiRequestBuilder.buildDefaultChatRequest(prompt);
 
-            ArrayNode messages = root.putArray("messages");
-            ObjectNode userMessageNode = objectMapper.createObjectNode();
-            userMessageNode.put("role", "user");
-            userMessageNode.put("content", prompt);
-            messages.add(userMessageNode);
-
-            String body = objectMapper.writeValueAsString(root);
-
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("https://api.openai.com/v1/chat/completions"))
-                    .header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + ApiConfig.getKeyOpenAi().get(0))
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
-                    .build();
-
+            HttpRequest request = OpenAiRequestBuilder.buildHttpRequest(bodyJson, ApiConfig.getKeyOpenAi().get(0));
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
-            // Парсим ответ
-            JsonNode jsonNode = objectMapper.readTree(response.body());
-            String content = jsonNode.at("/choices/0/message/content").asText();
+            String content = extractContent(response);
 
             if (content == null || content.isBlank()) {
                 return "К сожалению, не удалось сформировать прогноз для " + location;
@@ -241,5 +180,18 @@ public class BotGPT extends TelegramLongPollingBot {
             logger.error("Неизвестная ошибка при работе с OpenAI", e);
             throw new OpenAiServiceException("Неизвестная ошибка", e);
         }
+    }
+
+    /**
+     * Извлекает текстовое содержимое из JSON-ответа OpenAI.
+     *
+     * @param response HTTP-ответ от OpenAI API
+     * @return текст ответа модели (может быть пустым, если API не вернул content)
+     * @throws IOException если парсинг JSON завершился ошибкой
+     */
+    private String extractContent(HttpResponse<String> response) throws IOException {
+        JsonNode json = objectMapper.readTree(response.body());
+        String content = json.at("/choices/0/message/content").asText();
+        return content == null ? "" : content;
     }
 }

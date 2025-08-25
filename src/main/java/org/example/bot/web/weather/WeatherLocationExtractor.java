@@ -8,9 +8,11 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.example.bot.util.OpenAiRequestBuilder;
 
 /**
  * Класс используется для извлечения названия населённого пункта
@@ -24,11 +26,11 @@ public class WeatherLocationExtractor {
     /**
      * Анализирует и извлекает название населённого пункта.
      *
-     * @param userMessage текст сообщения пользователя
+     * @param userText текст сообщения пользователя
      * @return {@link WeatherRequest}, содержащий название населённого пункта и период,
      * либо null, если определить не удалось
      */
-    public WeatherRequest extractLocation(String userMessage) {
+    public WeatherRequest extractLocation(String userText) {
         try {
             String prompt = """
                     Ты — извлекатель населённых пунктов.
@@ -44,28 +46,14 @@ public class WeatherLocationExtractor {
                     
                     Сообщение:
                     %s
-                    """.formatted(userMessage);
+                    """.formatted(userText);
 
-            // Формируем JSON
-            ObjectNode root = objectMapper.createObjectNode();
-            root.put("model", "gpt-5-mini");
+            ObjectNode userMessage = OpenAiRequestBuilder.buildUserMessage(prompt);
+            ObjectNode bodyJson = OpenAiRequestBuilder.buildChatRequest("gpt-5-mini", List.of(userMessage));
 
-            ArrayNode messages = root.putArray("messages");
-            ObjectNode userMessageNode = objectMapper.createObjectNode();
-            userMessageNode.put("role", "user");
-            userMessageNode.put("content", prompt);
-            messages.add(userMessageNode);
-
-            String body = objectMapper.writeValueAsString(root);
-
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("https://api.openai.com/v1/chat/completions"))
-                    .header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + ApiConfig.getKeyOpenAi().get(0))
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
-                    .build();
-
+            HttpRequest request = OpenAiRequestBuilder.buildHttpRequest(bodyJson, ApiConfig.getKeyOpenAi().get(0));
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
             JsonNode jsonNode = objectMapper.readTree(response.body());
             String content = jsonNode.at("/choices/0/message/content").asText();
             content = content
