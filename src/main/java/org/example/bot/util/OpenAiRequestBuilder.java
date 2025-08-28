@@ -23,7 +23,7 @@ public class OpenAiRequestBuilder {
     public static ObjectNode buildUserMessage(String content) {
         ObjectNode msg = objectMapper.createObjectNode();
         msg.put("role", "user");
-        msg.put("model", content);
+        msg.put("content", content);
         return msg;
     }
 
@@ -33,7 +33,7 @@ public class OpenAiRequestBuilder {
     public static ObjectNode buildSystemMessage(String content) {
         ObjectNode msg = objectMapper.createObjectNode();
         msg.put("role", "system");
-        msg.put("model", content);
+        msg.put("content", content);
         return msg;
     }
 

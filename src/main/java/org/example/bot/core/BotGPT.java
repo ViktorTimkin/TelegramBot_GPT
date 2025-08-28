@@ -66,11 +66,13 @@ public class BotGPT extends TelegramLongPollingBot {
      * @param text   - текст, который нужно отправить
      */
     public void sendTextMessage(Long chatId, String text) {
+        if (text == null || text.isBlank()) {
+            text = "К сожалению, не удалось сгенерировать ответ. Попробуйте ещё раз.";
+        }
         SendMessage message = new SendMessage();
         message.setChatId(chatId.toString());
         message.setText(text);
         message.setParseMode("Markdown");
-
         try {
             execute(message);
         } catch (TelegramApiException e) {
