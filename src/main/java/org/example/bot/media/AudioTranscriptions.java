@@ -158,7 +158,7 @@ public class AudioTranscriptions {
 
         Request request = new Request.Builder()
                 .url("https://api.openai.com/v1/audio/transcriptions")
-                .addHeader("Authorization", "Bearer " + ApiConfig.getKeyOpenAi().getLast())
+                .addHeader("Authorization", "Bearer " + ApiConfig.getKeyOpenAi().get(0))
                 .post(requestBody)
                 .build();
 

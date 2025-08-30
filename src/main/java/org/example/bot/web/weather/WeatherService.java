@@ -70,8 +70,8 @@ public class WeatherService {
             }
 
             JSONObject object = array.getJSONObject(0);
-            double lat = object.getDouble("lat");
-            double lon = object.getDouble("lon");
+            double lat = Double.parseDouble(object.getString("lat"));
+            double lon = Double.parseDouble(object.getString("lon"));
 
             return new Coordinates(lat, lon);
         }

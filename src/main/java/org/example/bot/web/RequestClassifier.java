@@ -8,8 +8,8 @@ import java.util.List;
  */
 public class RequestClassifier {
     private static final List<String> PRICE_KEYWORDS = List.of(
-            "цена", "цены", "цене", "сколько стоит", "купить", "продажа", "от", "до", "сейчас стоит",
-            "актуальная", "актуальный", "где купить", "стоймость"
+            "цена", "цены", "цене", "цену", "сколько стоит", "купить", "продажа", "от", "до", "сейчас стоит",
+            "актуальная", "актуальный", "актуальную", "где купить", "стоймость", "ссылка", "ссылку"
     );
     private static final List<String> REAL_ESTATE_KEYWORDS = List.of(
             "аренда"
@@ -43,7 +43,7 @@ public class RequestClassifier {
         if (NEWS_KEYWORDS.stream().anyMatch(text::contains)) return Category.NEWS;
 
         if (CURRENCY_KEYWORDS.stream().anyMatch(text::contains)) return Category.CURRENCY;
-        if (REAL_ESTATE_KEYWORDS.stream().allMatch(text::contains)) return Category.REAL_ESTATE;
+        if (REAL_ESTATE_KEYWORDS.stream().anyMatch(text::contains)) return Category.REAL_ESTATE;
         return Category.OTHER;
     }
 }

@@ -155,7 +155,7 @@ public class ImageAnalyze {
         RequestBody body = RequestBody.create(mediaType, json);
         Request request = new Request.Builder()
                 .url("https://api.openai.com/v1/chat/completions")
-                .addHeader("Authorization", "Bearer " + ApiConfig.getKeyOpenAi().getLast())
+                .addHeader("Authorization", "Bearer " + ApiConfig.getKeyOpenAi().get(0))
                 .addHeader("Content-Type", "application/json")
                 .post(body)
                 .build();

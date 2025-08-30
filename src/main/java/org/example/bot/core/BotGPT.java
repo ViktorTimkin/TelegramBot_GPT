@@ -71,13 +71,26 @@ public class BotGPT extends TelegramLongPollingBot {
         }
         SendMessage message = new SendMessage();
         message.setChatId(chatId.toString());
-        message.setText(text);
+        message.setText(escapeMarkdown(text));
         message.setParseMode("Markdown");
         try {
             execute(message);
         } catch (TelegramApiException e) {
             logger.error("Ошибка при отправке сообщения в Telegram", e);
         }
+    }
+
+    /**
+     * Защищает опасные символы, чтобы они не ломали Markdown-разметку
+     * @param text - текст, который нужно отправить пользователю
+     * @return безопасный текст
+     */
+    private String escapeMarkdown(String text) {
+        return text
+                .replace("_", "\\_")
+                .replace("*", "\\*")
+                .replace("`", "\\`")
+                .replace(">", "\\>");
     }
 
     /**
@@ -159,7 +172,7 @@ public class BotGPT extends TelegramLongPollingBot {
             У нас есть данные о погоде (формат JSON):
             %s
 
-            Игнорируй все форматы и JSON. Составь короткий дружелюбный прогноз. Каждый параметр с новой строки, на русском языке в 3–4 предложения с эмодзи.
+            Игнорируй все форматы и JSON. Составь короткий дружелюбный прогноз с рекомендацией. Каждый параметр с новой строки, на русском языке в 3–4 предложения с эмодзи.
             """.formatted(rawWeatherJson);
 
             ObjectNode bodyJson = OpenAiRequestBuilder.buildDefaultChatRequest(prompt);
@@ -193,7 +206,14 @@ public class BotGPT extends TelegramLongPollingBot {
      */
     private String extractContent(HttpResponse<String> response) throws IOException {
         JsonNode json = objectMapper.readTree(response.body());
-        String content = json.at("/choices/0/message/content").asText();
-        return content == null ? "" : content;
+        if (json.has("error")) {
+            return "OpenAI API вернул ошибку: " + json.get("error").get("message").asText();
+        }
+        String content = json.at("/choices/0/message/content").asText(null);
+        if (content == null || content.isBlank()) {
+            return "OpenAI API не вернул содержимого ответа.";
+        }
+        return content;
+
     }
 }
