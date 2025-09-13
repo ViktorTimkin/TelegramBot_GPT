@@ -5,8 +5,8 @@ import org.example.bot.exception.OpenAiServiceException;
 import org.example.bot.media.AudioTranscriptions;
 import org.example.bot.media.ImageAnalyze;
 import org.example.bot.web.*;
-import org.example.bot.web.price.GoogleWebSearch;
-import org.example.bot.web.price.SearchResult;
+import org.example.bot.web.search.GoogleWebSearch;
+import org.example.bot.web.search.SearchResult;
 import org.example.bot.web.weather.WeatherLocationExtractor;
 import org.example.bot.web.weather.WeatherPeriod;
 import org.example.bot.web.weather.WeatherRequest;
@@ -64,6 +64,7 @@ public class Handlers {
             bot.sendTextMessage(chatId, "Голосовое сообщение получено. Выполняется расшифровка...");
             executor.submit(() -> handleVoice(chatId, update));
         } else if (message.hasText()) {
+            bot.sendTextMessage(chatId,"⌛ Думаю над ответом…");
             executor.submit(() -> handleText(chatId, message.getText()));
         }
     }

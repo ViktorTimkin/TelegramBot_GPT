@@ -1,4 +1,4 @@
-package org.example.bot.web.price;
+package org.example.bot.web.search;
 
 /**
  * SearchResult — результат одного пункта из Google Search

@@ -1,4 +1,4 @@
-package org.example.bot.web.price;
+package org.example.bot.web.search;
 
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -68,7 +68,7 @@ public class GoogleWebSearch {
 
                 List<SearchResult> results = new ArrayList<>();
                 Pattern validationPattern = getValidationPattern(category);
-                for (int i = 0; i < items.length() && results.size() < 4; i++) {
+                for (int i = 0; i < items.length() && results.size() < 3; i++) {
                     JSONObject it = items.getJSONObject(i);
                     String title = it.optString("title");
                     String link = it.optString("link");
@@ -158,7 +158,7 @@ public class GoogleWebSearch {
                     continue;
                 }
                 sb.append(text).append("\n\n");
-                if (sb.length() > 800) {
+                if (sb.length() > 400) {
                     break;
                 }
             }

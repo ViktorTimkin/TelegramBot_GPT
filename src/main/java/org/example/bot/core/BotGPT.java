@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.example.bot.config.ApiConfig;
 import org.example.bot.exception.OpenAiServiceException;
 import org.example.bot.util.OpenAiRequestBuilder;
-import org.example.bot.web.price.SearchResult;
+import org.example.bot.web.search.SearchResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
