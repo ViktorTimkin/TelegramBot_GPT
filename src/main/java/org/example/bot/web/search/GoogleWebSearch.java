@@ -15,8 +15,6 @@ import org.slf4j.LoggerFactory;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
-
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 
@@ -47,13 +45,12 @@ public class GoogleWebSearch {
      */
     public List<SearchResult> search(String query, Category category) {
         try {
-            String refined = refineQuery(query, category);
-            String encodedQuery = URLEncoder.encode(refined, UTF_8);
+            String encodedQuery = URLEncoder.encode(query, UTF_8);
             String url = GOOGLE_SEARCH_URL
                     + "?key=" + apiKey
                     + "&cx=" + searchEngineId
                     + "&q=" + encodedQuery
-                    + "&num=6"; //+ "&sort=date"
+                    + "&num=2";
 
             //logger.debug("Google URL: {}", url);
             try (Response response = client.newCall(new Request.Builder().url(url).get().build()).execute()) {
@@ -67,15 +64,13 @@ public class GoogleWebSearch {
                 if (items == null) return List.of();
 
                 List<SearchResult> results = new ArrayList<>();
-                Pattern validationPattern = getValidationPattern(category);
-                for (int i = 0; i < items.length() && results.size() < 3; i++) {
+                for (int i = 0; i < items.length() && results.size() < 2; i++) {
                     JSONObject it = items.getJSONObject(i);
                     String title = it.optString("title");
                     String link = it.optString("link");
                     String snippet = it.optString("snippet");
 
-                    if (!validationPattern.matcher(snippet).find()
-                            && !validationPattern.matcher(title).find()) {
+                    if (!isRelevant(query, title, snippet)) {
                         continue;
                     }
 
@@ -90,41 +85,19 @@ public class GoogleWebSearch {
         }
     }
 
-    /**
-     * Дополнение к запросу пользователя для каждой категории, для более точного поиска
-     *
-     * @param query    - запрос пользователя
-     * @param category - категории поиска в сети
-     * @return полный текст запроса
-     */
-    private String refineQuery(String query, Category category) {
-        return switch (category) {
-            case PRICE -> query;
-/*                    + " цена site:ekatalog.com.ru " +
-                    "OR site:ozon.ru " +
-                    "OR site:citilink.ru " +
-                    "OR site:regard.ru " +
-                    "OR site:mvideo.ru " +
-                    "OR site:dns-shop.ru ";*/
-            case ROUTE -> query + " платная дорога стоимость расстояние km";
-            case NEWS -> query + " новости вчера сегодня за последние 24 часа";
-            default -> query;
-        };
-    }
 
-    /**
-     * Возвращает регулярное выражение для фильтрации результатов по типу запроса.
-     *
-     * @param category - категория запроса
-     * @return соответствующий паттерн
-     */
-    private Pattern getValidationPattern(Category category) {
-        return switch (category) {
-            case PRICE -> Pattern.compile("(\\d+[\\s\\d]*) ?₽|от \\d+[\\s\\d]*|\\d+[\\s\\d]* руб");
-            case ROUTE -> Pattern.compile("(\\d+[\\s\\d]*)\\s*км");
-            case NEWS -> Pattern.compile("\\d{1,2}\\s+\\p{L}+\\s+\\d{4}");
-            default -> Pattern.compile("\\d+");
-        };
+    private boolean isRelevant(String query, String title, String snippet) {
+        String q = query.toLowerCase();
+        String t = title.toLowerCase();
+        String s = snippet.toLowerCase();
+
+        // если хотя бы одно слово из запроса встречается в тайтле или сниппете, то считается релевантным
+        for (String word : q.split("\\s+")) {
+            if (t.contains(word) || s.contains(word)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -168,6 +141,5 @@ public class GoogleWebSearch {
             return "";
         }
     }
-
 }
 

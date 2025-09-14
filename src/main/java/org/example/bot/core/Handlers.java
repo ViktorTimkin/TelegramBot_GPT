@@ -141,7 +141,7 @@ public class Handlers {
                     }
                 });
                 // Гуглить
-            } else if (CATEGORY_SET.contains(category)) {
+            } else if (category == Category.ACTUAL_SEARCH) {
                 List<SearchResult> searchResults = googleWebSearch.search(text, category);
                 String result = bot.generateResponseWithSearch(text, searchResults);
                 bot.sendTextMessage(chatId, result);
@@ -155,11 +155,6 @@ public class Handlers {
         }
     }
 
-    private static final Set<Category> CATEGORY_SET = EnumSet.of(
-            Category.PRICE,
-            Category.ROUTE,
-            Category.NEWS
-    );
 
     private WeatherPeriod detectWeatherPeriod(String text) {
         String lower = text.toLowerCase();
