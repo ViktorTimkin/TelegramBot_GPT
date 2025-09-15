@@ -142,7 +142,7 @@ public class Handlers {
                 });
                 // Гуглить
             } else if (category == Category.ACTUAL_SEARCH) {
-                List<SearchResult> searchResults = googleWebSearch.search(text, category);
+                List<SearchResult> searchResults = googleWebSearch.search(text);
                 String result = bot.generateResponseWithSearch(text, searchResults);
                 bot.sendTextMessage(chatId, result);
             } else {

@@ -36,14 +36,14 @@ public class GoogleWebSearch {
     }
 
     /**
-     * Основной метод - выполняет поиск в Google Custom Search по запросу с учётом категории.
-     * Автоматически уточняет запрос под нужную категорию и фильтрует нерелевантные результаты.
+     * Выполняет поиск в Google Custom Search по запросу пользователя.
+     * Результаты фильтруются на основе ключевых слов из запроса
+     * с заголовком, сниппетом или ссылкой.
      *
-     * @param query    - текст запроса пользователя
-     * @param category - категория запроса
-     * @return всю информацию трёх первых сайтов
+     * @param query - текст запроса пользователя
+     * @return список релевантных результатов (максимум 2)
      */
-    public List<SearchResult> search(String query, Category category) {
+    public List<SearchResult> search(String query) {
         try {
             String encodedQuery = URLEncoder.encode(query, UTF_8);
             String url = GOOGLE_SEARCH_URL
@@ -52,9 +52,7 @@ public class GoogleWebSearch {
                     + "&q=" + encodedQuery
                     + "&num=2";
 
-            //logger.debug("Google URL: {}", url);
             try (Response response = client.newCall(new Request.Builder().url(url).get().build()).execute()) {
-
                 if (!response.isSuccessful()) {
                     logger.error("Ошибка при поиске: {} {}", response.code(), response.message());
                     return List.of();
@@ -70,7 +68,7 @@ public class GoogleWebSearch {
                     String link = it.optString("link");
                     String snippet = it.optString("snippet");
 
-                    if (!isRelevant(query, title, snippet)) {
+                    if (!isRelevant(query, title, snippet, link)) {
                         continue;
                     }
 
@@ -85,15 +83,19 @@ public class GoogleWebSearch {
         }
     }
 
-
-    private boolean isRelevant(String query, String title, String snippet) {
+    /**
+     * Проверяет, есть ли совпадения между словами из запроса
+     * и заголовком, сниппетом или ссылкой.
+     */
+    private boolean isRelevant(String query, String title, String snippet, String link) {
         String q = query.toLowerCase();
         String t = title.toLowerCase();
         String s = snippet.toLowerCase();
+        String l = link.toLowerCase();
 
-        // если хотя бы одно слово из запроса встречается в тайтле или сниппете, то считается релевантным
         for (String word : q.split("\\s+")) {
-            if (t.contains(word) || s.contains(word)) {
+            if (word.length() < 3) continue; // игнорируем короткие слова
+            if (t.contains(word) || s.contains(word) || l.contains(word)) {
                 return true;
             }
         }
@@ -131,7 +133,7 @@ public class GoogleWebSearch {
                     continue;
                 }
                 sb.append(text).append("\n\n");
-                if (sb.length() > 400) {
+                if (sb.length() > 500) {
                     break;
                 }
             }
