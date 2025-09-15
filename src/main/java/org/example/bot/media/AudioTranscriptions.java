@@ -1,4 +1,3 @@
-
 package org.example.bot.media;
 
 import okhttp3.OkHttpClient;
@@ -8,11 +7,14 @@ import okhttp3.MediaType;
 import okhttp3.Response;
 import okhttp3.MultipartBody;
 import okhttp3.logging.HttpLoggingInterceptor;
+import org.bytedeco.ffmpeg.global.avcodec;
 import org.bytedeco.javacv.FFmpegFrameGrabber;
 import org.bytedeco.javacv.FFmpegFrameRecorder;
 import org.bytedeco.javacv.Frame;
 import org.example.bot.config.ApiConfig;
 import org.json.JSONObject;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.methods.GetFile;
 import org.telegram.telegrambots.meta.api.objects.File;
@@ -27,12 +29,12 @@ import java.io.InputStream;
 import java.net.URL;
 import java.util.UUID;
 
-
 /**
  * AudioTranscriptions - класс отвечающий за обработку голосовых сообщений пользователя
  */
-
 public class AudioTranscriptions {
+
+    private static final Logger logger = LoggerFactory.getLogger(AudioTranscriptions.class);
 
     private final TelegramLongPollingBot bot;
     private final OkHttpClient okHttpClient;
@@ -54,7 +56,6 @@ public class AudioTranscriptions {
      * @return распознанный текст или сообщение об ошибке
      */
     public String analyzeVoice(Update update) {
-
         try {
             if (!update.hasMessage() || !update.getMessage().hasVoice()) {
                 return "Сообщение не содержит голосового сообщения.";
@@ -68,11 +69,10 @@ public class AudioTranscriptions {
             return transcribeWithWhisper(mp3Data, oggData.fileName().replace(".ogg", ".mp3"));
 
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Ошибка при обработке голосового сообщения", e);
             return "Произошла ошибка при обработке голосового сообщения.";
         }
     }
-
 
     /**
      * Загружает голосовое сообщение с телеграмма по ID, извлечённому из сообщения
@@ -82,7 +82,6 @@ public class AudioTranscriptions {
      * @throws TelegramApiException - если не удалось получить файл через Telegram API
      * @throws IOException          - если возникла ошибка при загрузке голосового сообщения
      */
-
     private VoiceData downloadVoice(Message message) throws TelegramApiException, IOException {
         String fileId = message.getVoice().getFileId();
         GetFile getFile = new GetFile(fileId);
@@ -92,49 +91,67 @@ public class AudioTranscriptions {
         String urlPath = "https://api.telegram.org/file/bot" + ApiConfig.getTokenBot() + "/" + filePath;
         String nameFile = UUID.randomUUID() + ".ogg";
 
-        try (InputStream inputStream = new URL(urlPath).openStream()) {
-            byte[] bytes = inputStream.readAllBytes();
-            return new VoiceData(bytes, nameFile);
+        try (InputStream inputStream = new URL(urlPath).openStream();
+             ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            inputStream.transferTo(baos);
+            return new VoiceData(baos.toByteArray(), nameFile);
         }
     }
 
-
     /**
-     * Конвертирует файл из .ogg, полученный от телеграмма, в mp3
+     * Конвертирует OGG (в памяти) в MP3 (в памяти) и возвращает массив байтов MP3.
      *
-     * @param oggFile - объект {@link VoiceData}, содержащий байты ogg файла и имя
+     * @param oggData - объект {@link VoiceData}, содержащий байты ogg файла и имя
      * @return массив байтов в формате MP3
-     * @throws IOException - если вдруг возникла ошибка при обработке аудио
+     * @throws Exception - если вдруг возникла ошибка при обработке аудио
      */
+    private byte[] convertToMp3(VoiceData oggData) throws Exception {
+        FFmpegFrameGrabber grabber = null;
+        FFmpegFrameRecorder recorder = null;
 
-    private byte[] convertToMp3(VoiceData oggFile) throws IOException {
-        try (ByteArrayInputStream inputStream = new ByteArrayInputStream(oggFile.bytes());
-             ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
+        try (ByteArrayInputStream bais = new ByteArrayInputStream(oggData.bytes());
+             ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
 
-            FFmpegFrameGrabber grabber = new FFmpegFrameGrabber(inputStream);
+            grabber = new FFmpegFrameGrabber(bais);
+            // формат .ogg обычно Opus/OGG; явное указание помогает
             grabber.setFormat("ogg");
             grabber.start();
 
-            FFmpegFrameRecorder recorder = new FFmpegFrameRecorder(outputStream, grabber.getAudioChannels());
+            recorder = new FFmpegFrameRecorder(baos, grabber.getAudioChannels());
             recorder.setFormat("mp3");
-            // специальный формат для улучшения качества иначе могут быть ошибки
-            recorder.setAudioBitrate(128_000);
+            recorder.setAudioCodec(avcodec.AV_CODEC_ID_MP3);
             recorder.setSampleRate(grabber.getSampleRate());
             recorder.setAudioChannels(grabber.getAudioChannels());
-
+            recorder.setAudioBitrate(128_000);
             recorder.start();
 
             Frame frame;
             while ((frame = grabber.grabSamples()) != null) {
                 recorder.recordSamples(frame.samples);
             }
-            grabber.stop();
-            recorder.stop();
 
-            return outputStream.toByteArray();
+            // не закрываем здесь — закроем в finally (но можно вернуть байты сейчас)
+            return baos.toByteArray();
+
+        } finally {
+            if (recorder != null) {
+                try {
+                    recorder.stop();
+                    recorder.release();
+                } catch (Exception ex) {
+                    logger.warn("Ошибка при закрытии recorder", ex);
+                }
+            }
+            if (grabber != null) {
+                try {
+                    grabber.stop();
+                    grabber.release();
+                } catch (Exception ex) {
+                    logger.warn("Ошибка при закрытии grabber", ex);
+                }
+            }
         }
     }
-
 
     /**
      * Отправляет mp3 файл в OpenAI Whisper API и получает распознанный текст.
@@ -152,7 +169,7 @@ public class AudioTranscriptions {
                 .setType(MultipartBody.FORM)
                 .addFormDataPart("file", filename, body)
                 .addFormDataPart("model", "whisper-1")
-                .addFormDataPart("language", "ru") //жёсткое определение языка, можно убрать если будут проблемы
+                .addFormDataPart("language", "ru") // жёсткое определение языка, можно убрать если будут проблемы
                 .addFormDataPart("response_format", "json")
                 .build();
 
@@ -163,10 +180,10 @@ public class AudioTranscriptions {
                 .build();
 
         try (Response response = okHttpClient.newCall(request).execute()) {
-
             String responseBody = response.body() != null ? response.body().string() : null;
 
             if (!response.isSuccessful()) {
+                logger.warn("Whisper API returned {}: {}", response.code(), responseBody);
                 return "Whisper API вернул ошибку: " + response.code();
             }
             if (responseBody == null || responseBody.isEmpty()) {
@@ -174,13 +191,10 @@ public class AudioTranscriptions {
             }
 
             JSONObject obj = new JSONObject(responseBody);
-            return obj.getString("text");
-
+            return obj.optString("text", "");
         }
-
     }
 
     private record VoiceData(byte[] bytes, String fileName) {
     }
 }
-
