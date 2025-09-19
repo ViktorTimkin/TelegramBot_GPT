@@ -9,16 +9,18 @@ import java.util.List;
 import java.util.Properties;
 
 /**
- * Класс, который загружает и предоставляет доступ к данным из application.properties
+ * Класс, который загружает и предоставляет доступ к данным из application-dev.properties
  */
 
 public class ApiConfig {
     private static final Properties properties = new Properties();
 
     static {
-        try (InputStream input = ApiConfig.class.getClassLoader().getResourceAsStream("application.properties")) {
+        String profile = System.getProperty("profile", "dev"); // или prod
+        String filename = "application-" + profile + ".properties";
+        try (InputStream input = ApiConfig.class.getClassLoader().getResourceAsStream(filename)) {
             if (input == null) {
-                throw new RuntimeException("Файл конфигурации 'application.properties' не найден в classpath");
+                throw new RuntimeException("Файл конфигурации 'application-dev.properties' не найден в classpath");
             }
             properties.load(input);
         } catch (IOException e) {

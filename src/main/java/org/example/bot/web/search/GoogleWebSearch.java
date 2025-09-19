@@ -133,7 +133,7 @@ public class GoogleWebSearch {
                     continue;
                 }
                 sb.append(text).append("\n\n");
-                if (sb.length() > 500) {
+                if (sb.length() > 600) {
                     break;
                 }
             }

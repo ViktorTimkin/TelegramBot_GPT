@@ -130,7 +130,6 @@ public class AudioTranscriptions {
                 recorder.recordSamples(frame.samples);
             }
 
-            // не закрываем здесь — закроем в finally (но можно вернуть байты сейчас)
             return baos.toByteArray();
 
         } finally {
