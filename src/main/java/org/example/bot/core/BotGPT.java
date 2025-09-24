@@ -36,6 +36,7 @@ public class BotGPT extends TelegramLongPollingBot {
     private final Logger logger = LoggerFactory.getLogger(BotGPT.class);
     private final HttpClient httpClient = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private static final int TELEGRAM_MAX_LEN = 4096;
 
     @Override
     public String getBotUsername() {
@@ -71,8 +72,8 @@ public class BotGPT extends TelegramLongPollingBot {
         }
         SendMessage message = new SendMessage();
         message.setChatId(chatId.toString());
-        message.setText(escapeMarkdown(text));
-        message.setParseMode("Markdown");
+        message.setText(escapeMarkdownV2(text));
+        message.setParseMode("MarkdownV2");
         try {
             execute(message);
         } catch (TelegramApiException e) {
@@ -82,15 +83,30 @@ public class BotGPT extends TelegramLongPollingBot {
 
     /**
      * Защищает опасные символы, чтобы они не ломали Markdown-разметку
+     *
      * @param text - текст, который нужно отправить пользователю
      * @return безопасный текст
      */
-    private String escapeMarkdown(String text) {
-        return text
-                .replace("_", "\\_")
-                .replace("*", "\\*")
-                .replace("`", "\\`")
-                .replace(">", "\\>");
+    private String escapeMarkdownV2(String text) {
+        if (text == null) {
+            return "";
+        }
+        char[] specials = new char[]{
+                '_', '*', '[', ']', '(', ')', '~', '`', '>', '#', '+', '-', '=', '|', '{', '}', '.', '!', '\\'
+        };
+        StringBuilder sb = new StringBuilder(text.length() * 2);
+        outer:
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            for (char s: specials) {
+                if (c==s) {
+                    sb.append('\\').append(c);
+                    continue outer;// сразу перейти к следующей итерации внешнего цикла
+                }
+            }
+            sb.append(c);
+        }
+        return sb.toString();
     }
 
     /**
@@ -123,7 +139,7 @@ public class BotGPT extends TelegramLongPollingBot {
      * Отправляет запрос в OpenAI GPT-5 с учётом результатов поиска в интернете
      * и возвращает сгенерированный ответ.
      *
-     * @param userText - запрос пользователя
+     * @param userText      - запрос пользователя
      * @param searchResults - результаты поиска, используется в качестве контекста
      * @return - сгенерированный ответ
      */
@@ -162,18 +178,18 @@ public class BotGPT extends TelegramLongPollingBot {
     /**
      * Генерирует прогноз погоды
      *
-     * @param location - название локации для которой нужен прогноз
+     * @param location       - название локации для которой нужен прогноз
      * @param rawWeatherJson - данные пришедшие из погодного API в формате JSON
      * @return - прогноз погоды
      */
     public String generateWeatherResponse(String location, String rawWeatherJson) {
         try {
             String prompt = """
-            У нас есть данные о погоде (формат JSON):
-            %s
-
-            Игнорируй все форматы и JSON. Составь короткий дружелюбный прогноз с рекомендацией. Каждый параметр с новой строки, на русском языке в 3–4 предложения с эмодзи.
-            """.formatted(rawWeatherJson);
+                    У нас есть данные о погоде (формат JSON):
+                    %s
+                    
+                    Игнорируй все форматы и JSON. Составь короткий дружелюбный прогноз с рекомендацией. Каждый параметр с новой строки, на русском языке в 3–4 предложения с эмодзи.
+                    """.formatted(rawWeatherJson);
 
             ObjectNode bodyJson = OpenAiRequestBuilder.buildDefaultChatRequest(prompt);
 
