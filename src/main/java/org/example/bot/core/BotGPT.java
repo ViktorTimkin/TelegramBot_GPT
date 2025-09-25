@@ -72,8 +72,8 @@ public class BotGPT extends TelegramLongPollingBot {
         }
         SendMessage message = new SendMessage();
         message.setChatId(chatId.toString());
-        message.setText(escapeMarkdownV2(text));
         message.setParseMode("MarkdownV2");
+        message.setText(prepareTelegramMarkdownV2(text));
         try {
             execute(message);
         } catch (TelegramApiException e) {
@@ -107,6 +107,21 @@ public class BotGPT extends TelegramLongPollingBot {
             sb.append(c);
         }
         return sb.toString();
+    }
+
+    /**
+     * Обрезает полученный текст до 4096 символов, по правилам Телеграмма,
+     * чтобы не поймать ошибку(крайняя мера)
+     * @param text - текст пользователя
+     * @return обрезанный текст
+     */
+    private String prepareTelegramMarkdownV2(String text){
+        String escaped = escapeMarkdownV2(text);
+        if (escaped.length() > TELEGRAM_MAX_LEN) {
+            String suffix = "\n\n[Сообщение обрезано]";
+            return escaped.substring(0, TELEGRAM_MAX_LEN - suffix.length()) + suffix;
+        }
+        return escaped;
     }
 
     /**
