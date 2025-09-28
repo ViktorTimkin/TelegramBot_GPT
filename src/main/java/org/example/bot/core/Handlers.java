@@ -58,14 +58,14 @@ public class Handlers {
         Long chatId = message.getChatId();
 
         if (message.hasPhoto()) {
-            bot.sendTextMessage(chatId, "Изображение получено. Выполняется анализ...");
-            executor.submit(() -> handlePhoto(chatId, message));
+            Message waiting = bot.sentThinking(chatId, "📷 Изображение получено. Выполняется анализ...");
+            executor.submit(() -> handlePhoto(chatId, message, waiting));
         } else if (message.hasVoice()) {
-            bot.sendTextMessage(chatId, "Голосовое сообщение получено. Выполняется расшифровка...");
-            executor.submit(() -> handleVoice(chatId, update));
+            Message waiting = bot.sentThinking(chatId, "🎤 Голосовое сообщение получено. Выполняется расшифровка...");
+            executor.submit(() -> handleVoice(chatId, update, waiting));
         } else if (message.hasText()) {
-            bot.sendTextMessage(chatId,"⌛ Думаю над ответом…");
-            executor.submit(() -> handleText(chatId, message.getText()));
+            Message waiting = bot.sentThinking(chatId, "⌛ Думаю над ответом…");
+            executor.submit(() -> handleText(chatId, message.getText(), waiting));
         }
     }
 
@@ -75,10 +75,12 @@ public class Handlers {
      * @param chatId  - ID чата
      * @param message - сообщение с фотографией
      */
-    private void handlePhoto(Long chatId, Message message) {
+    private void handlePhoto(Long chatId, Message message, Message waiting) {
         try {
             String result = imageAnalyze.analyzeImage(message);
-            bot.sendTextMessage(chatId, result);
+            if (waiting != null) {
+                bot.editTextMessage(chatId, result, waiting.getMessageId());
+            }
         } catch (Exception e) {
             handleError(chatId, e);
         }
@@ -90,13 +92,19 @@ public class Handlers {
      * @param chatId - ID чата
      * @param update - сообщение содержащее голос
      */
-    private void handleVoice(Long chatId, Update update) {
+    private void handleVoice(Long chatId, Update update, Message waiting) {
         try {
             String text = audioTranscriptions.analyzeVoice(update);
             if (text.startsWith("Произошла ошибка") || text.startsWith("Сообщение не содержит")) {
                 bot.sendTextMessage(chatId, text);
-            } else {
-                handleText(chatId, text);
+                return;
+            }
+            if (waiting != null) { //сначала редактируем на текст расшифровки
+                bot.editTextMessage(chatId, "📝 Расшифровка: " + text, waiting.getMessageId());
+            }
+            String response = bot.generateResponse(text);
+            if (waiting != null) { //затем просим гпт дать ответ и снова редактируем
+                bot.editTextMessage(chatId, response, waiting.getMessageId());
             }
 
         } catch (Exception e) {
@@ -110,7 +118,7 @@ public class Handlers {
      * @param chatId - ID чата
      * @param text   - текст введённый пользователем
      */
-    private void handleText(Long chatId, String text) {
+    private void handleText(Long chatId, String text, Message waiting) {
         try {
             Category category = RequestClassifier.classify(text);
             if (category == Category.WEATHER) {
@@ -119,14 +127,18 @@ public class Handlers {
                         // извлекаем название населённого пункта через GPT
                         WeatherRequest request = extractor.extractLocation(text);
                         if (request.location() == null || request.location().isBlank()) {
-                            bot.sendTextMessage(chatId, "Не удалось определить населённый пункт.");
+                            bot.editTextMessage(chatId,
+                                    "Не удалось определить населённый пункт.",
+                                    waiting.getMessageId());
                             return;
                         }
                         WeatherPeriod period = detectWeatherPeriod(text);
                         // получаем прогноз
-                        String rawForecastJson  = weatherService.getWeatherForecast(request.location(), period);
+                        String rawForecastJson = weatherService.getWeatherForecast(request.location(), period);
                         if (rawForecastJson == null || rawForecastJson.isBlank()) {
-                            bot.sendTextMessage(chatId, "Не удалось получить прогноз погоды для " + request.location());
+                            bot.editTextMessage(chatId,
+                                    "Не удалось получить прогноз погоды для " + request.location(),
+                                    waiting.getMessageId());
                             return;
                         }
                         // передаём данные в OpenAi
@@ -135,7 +147,7 @@ public class Handlers {
                             prettyForecast = "Не удалось сформировать ответ о погоде для " + request.location();
                         }
                         // отправляем результат пользователю
-                        bot.sendTextMessage(chatId, prettyForecast);
+                        bot.editTextMessage(chatId, prettyForecast, waiting.getMessageId());
                     } catch (Exception e) {
                         handleError(chatId, e);
                     }
@@ -144,12 +156,11 @@ public class Handlers {
             } else if (category == Category.ACTUAL_SEARCH) {
                 List<SearchResult> searchResults = googleWebSearch.search(text);
                 String result = bot.generateResponseWithSearch(text, searchResults);
-                bot.sendTextMessage(chatId, result);
+                bot.editTextMessage(chatId, result, waiting.getMessageId());
             } else {
                 String response = bot.generateResponse(text);
-                bot.sendTextMessage(chatId, response);
+                bot.editTextMessage(chatId, response, waiting.getMessageId());
             }
-
         } catch (Exception e) {
             handleError(chatId, e);
         }
@@ -183,7 +194,7 @@ public class Handlers {
         if (e instanceof OpenAiServiceException) {
             // Ошибка связана с OpenAI
             logger.warn("Проблема с OpenAI API: {}", e.getMessage());
-            bot.sendTextMessage(chatId,"Сейчас не удаётся получить ответ от OpenAI. Попробуйте чуть позже");
+            bot.sendTextMessage(chatId, "Сейчас не удаётся получить ответ от OpenAI. Попробуйте чуть позже");
         } else {
             // любая другая ошибка (внутренние баги, неожиданные исключения)
             logger.error("Неожиданная ошибка при обработке запроса", e);

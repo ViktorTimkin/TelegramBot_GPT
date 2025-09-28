@@ -10,6 +10,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
+import org.telegram.telegrambots.meta.api.objects.Message;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
@@ -78,6 +80,31 @@ public class BotGPT extends TelegramLongPollingBot {
             execute(message);
         } catch (TelegramApiException e) {
             logger.error("Ошибка при отправке сообщения в Telegram", e);
+        }
+    }
+    // Объединяет хэнедлер и редактирование сообщения
+    public Message sentThinking(Long chatId, String text) {
+        SendMessage msg = new SendMessage(chatId.toString(), text);
+        msg.setParseMode("MarkdownV2");
+        msg.setText(prepareTelegramMarkdownV2(text));
+        try {
+            return execute(msg); // возвращает объект с messageId
+        } catch (TelegramApiException e) {
+            logger.error("Ошибка при отправке временного сообщения", e);
+            return null;
+        }
+    }
+
+    public void editTextMessage(Long chatId, String newText, Integer messageId) {
+        EditMessageText edit = new EditMessageText();
+        edit.setChatId(chatId.toString());
+        edit.setMessageId(messageId);
+        edit.setParseMode("MarkdownV2");
+        edit.setText(prepareTelegramMarkdownV2(newText));
+        try {
+            execute(edit);
+        } catch (TelegramApiException e) {
+            logger.error("Ошибка при редактировании сообщения", e);
         }
     }
 
