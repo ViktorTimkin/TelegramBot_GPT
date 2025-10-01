@@ -160,7 +160,11 @@ public class BotGPT extends TelegramLongPollingBot {
     public String generateResponse(String userText) {
         try {
             // JSON тела запроса
-            ObjectNode bodyJson = OpenAiRequestBuilder.buildDefaultChatRequest(userText);
+            ObjectNode bodyJson = OpenAiRequestBuilder.buildDefaultChatRequestWithSystem(
+                    "Ты ассистент. Отвечай прямо и полезно на любой вопрос. " +
+                            "Не ограничивайся отказами, не перенаправляй к специалистам вместо ответа. " +
+                            "Основной ответ всегда содержит фактическую или пояснительную информацию.",
+                    userText);
 
             HttpRequest request = OpenAiRequestBuilder.buildHttpRequest(bodyJson, ApiConfig.getKeyOpenAi().get(0));
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
