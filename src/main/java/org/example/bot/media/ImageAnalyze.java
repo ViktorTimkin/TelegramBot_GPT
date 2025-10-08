@@ -1,11 +1,9 @@
 package org.example.bot.media;
 
-import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.MediaType;
 import okhttp3.Response;
-import okhttp3.logging.HttpLoggingInterceptor;
 import org.example.bot.config.ApiConfig;
 import org.json.JSONObject;
 import org.slf4j.Logger;
@@ -24,6 +22,8 @@ import java.net.URLConnection;
 import java.util.Base64;
 import java.util.List;
 
+import static org.example.bot.util.OkHttpProvider.COMMON_HTTP_CLIENT;
+
 /**
  * Класс отвечает за обработку фото/изображений, полученных от пользователя.
  * Полученные изображения отправляются на анализ в OpenAI.
@@ -33,16 +33,9 @@ public class ImageAnalyze {
 
     private final TelegramLongPollingBot bot;
     private final Logger log = LoggerFactory.getLogger(ImageAnalyze.class);
-    private final OkHttpClient okHttpClient;
 
     public ImageAnalyze(TelegramLongPollingBot bot) {
         this.bot = bot;
-        HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
-        logging.setLevel(HttpLoggingInterceptor.Level.BASIC); //BODY
-
-        this.okHttpClient = new OkHttpClient.Builder()
-                .addInterceptor(logging)
-                .build();
     }
 
     /**
@@ -160,7 +153,7 @@ public class ImageAnalyze {
                 .post(body)
                 .build();
 
-        try (Response response = okHttpClient.newCall(request).execute()) {
+        try (Response response = COMMON_HTTP_CLIENT.newCall(request).execute()) {
             if (!response.isSuccessful()) {
                 throw new IOException("Ошибка чата GPT: " + response.code() + " - " + response.message());
             }

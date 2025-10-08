@@ -1,12 +1,10 @@
 package org.example.bot.media;
 
-import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.MediaType;
 import okhttp3.Response;
 import okhttp3.MultipartBody;
-import okhttp3.logging.HttpLoggingInterceptor;
 import org.bytedeco.ffmpeg.global.avcodec;
 import org.bytedeco.javacv.FFmpegFrameGrabber;
 import org.bytedeco.javacv.FFmpegFrameRecorder;
@@ -29,6 +27,8 @@ import java.io.InputStream;
 import java.net.URL;
 import java.util.UUID;
 
+import static org.example.bot.util.OkHttpProvider.COMMON_HTTP_CLIENT;
+
 /**
  * AudioTranscriptions - класс отвечающий за обработку голосовых сообщений пользователя
  */
@@ -37,15 +37,9 @@ public class AudioTranscriptions {
     private static final Logger logger = LoggerFactory.getLogger(AudioTranscriptions.class);
 
     private final TelegramLongPollingBot bot;
-    private final OkHttpClient okHttpClient;
 
     public AudioTranscriptions(TelegramLongPollingBot bot) {
         this.bot = bot;
-        HttpLoggingInterceptor loggingInterceptor = new HttpLoggingInterceptor();
-        loggingInterceptor.setLevel(HttpLoggingInterceptor.Level.BASIC);
-        okHttpClient = new OkHttpClient.Builder()
-                .addInterceptor(loggingInterceptor)
-                .build();
     }
 
     /**
@@ -178,7 +172,7 @@ public class AudioTranscriptions {
                 .post(requestBody)
                 .build();
 
-        try (Response response = okHttpClient.newCall(request).execute()) {
+        try (Response response = COMMON_HTTP_CLIENT.newCall(request).execute()) {
             String responseBody = response.body() != null ? response.body().string() : null;
 
             if (!response.isSuccessful()) {
