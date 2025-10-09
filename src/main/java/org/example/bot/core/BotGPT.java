@@ -16,7 +16,6 @@ import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import java.io.IOException;
-import java.net.http.HttpClient;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -25,6 +24,8 @@ import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+
+import static org.example.bot.util.HttpClientProvider.JAVA_HTTP_CLIENT;
 
 
 /**
@@ -36,7 +37,6 @@ public class BotGPT extends TelegramLongPollingBot {
     private final ExecutorService executor = Executors.newFixedThreadPool(4);
     private final Handlers handlers = new Handlers(this, executor);
     private final Logger logger = LoggerFactory.getLogger(BotGPT.class);
-    private final HttpClient httpClient = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper();
     private static final int TELEGRAM_MAX_LEN = 4096;
 
@@ -167,7 +167,7 @@ public class BotGPT extends TelegramLongPollingBot {
                     userText);
 
             HttpRequest request = OpenAiRequestBuilder.buildHttpRequest(bodyJson, ApiConfig.getKeyOpenAi().get(0));
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = JAVA_HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
 
             // Достаём текст ответа
             return extractContent(response);
@@ -208,7 +208,7 @@ public class BotGPT extends TelegramLongPollingBot {
                     userText + (context.length() > 0 ? "\n\n" + context : ""));
 
             HttpRequest request = OpenAiRequestBuilder.buildHttpRequest(bodyJson, ApiConfig.getKeyOpenAi().get(0));
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = JAVA_HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
 
             return extractContent(response);
 
@@ -240,7 +240,7 @@ public class BotGPT extends TelegramLongPollingBot {
             ObjectNode bodyJson = OpenAiRequestBuilder.buildDefaultChatRequest(prompt);
 
             HttpRequest request = OpenAiRequestBuilder.buildHttpRequest(bodyJson, ApiConfig.getKeyOpenAi().get(0));
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = JAVA_HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
 
             String content = extractContent(response);
 

@@ -1,6 +1,5 @@
 package org.example.bot.web.weather;
 
-import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 import org.json.JSONArray;
@@ -13,13 +12,14 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
+import static org.example.bot.util.HttpClientProvider.COMMON_HTTP_CLIENT;
+
 /**
  * Класс получает прогноз погоды по геолокации
  * с использованием OpenStreetMap (Nominatim) и Open-Meteo API.
  * Получает сырой JSON с данными для отправки в OpenAI.
  */
 public class WeatherService {
-    private static final OkHttpClient client = new OkHttpClient();
     private static final Logger logger = LoggerFactory.getLogger(WeatherService.class);
     private static final String USER_AGENT = "Java WeatherBot";
 
@@ -59,7 +59,7 @@ public class WeatherService {
                 .header("User-Agent", USER_AGENT)
                 .build();
 
-        try (Response response = client.newCall(request).execute()) {
+        try (Response response = COMMON_HTTP_CLIENT.newCall(request).execute()) {
             if (!response.isSuccessful()) {
                 return null;
             }
@@ -94,7 +94,7 @@ public class WeatherService {
 
         Request request = new Request.Builder().url(url).build();
 
-        try (Response response = client.newCall(request).execute()) {
+        try (Response response = COMMON_HTTP_CLIENT.newCall(request).execute()) {
             if (!response.isSuccessful()) {
                 return "Не удалось получить прогноз погоды";
             }

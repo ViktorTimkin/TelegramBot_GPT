@@ -22,7 +22,7 @@ import java.net.URLConnection;
 import java.util.Base64;
 import java.util.List;
 
-import static org.example.bot.util.OkHttpProvider.COMMON_HTTP_CLIENT;
+import static org.example.bot.util.HttpClientProvider.COMMON_HTTP_CLIENT;
 
 /**
  * Класс отвечает за обработку фото/изображений, полученных от пользователя.

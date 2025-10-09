@@ -14,7 +14,7 @@ import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.example.bot.util.OkHttpProvider.COMMON_HTTP_CLIENT;
+import static org.example.bot.util.HttpClientProvider.COMMON_HTTP_CLIENT;
 
 
 /**

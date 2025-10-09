@@ -27,7 +27,7 @@ import java.io.InputStream;
 import java.net.URL;
 import java.util.UUID;
 
-import static org.example.bot.util.OkHttpProvider.COMMON_HTTP_CLIENT;
+import static org.example.bot.util.HttpClientProvider.COMMON_HTTP_CLIENT;
 
 /**
  * AudioTranscriptions - класс отвечающий за обработку голосовых сообщений пользователя
