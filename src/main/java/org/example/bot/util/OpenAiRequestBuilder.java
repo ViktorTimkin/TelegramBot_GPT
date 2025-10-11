@@ -4,6 +4,9 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import okhttp3.MediaType;
+import okhttp3.Request;
+import okhttp3.RequestBody;
 
 import java.net.URI;
 import java.net.http.HttpRequest;
@@ -63,7 +66,6 @@ public class OpenAiRequestBuilder {
 
     /**
      * готовый {@link HttpRequest} для OpenAI API.
-     *
      * @param bodyJson JSON-объект запроса
      * @param apiKey   ключ OpenAI
      * @return объект {@link HttpRequest}
@@ -76,6 +78,27 @@ public class OpenAiRequestBuilder {
                 .header("Content-Type", "application/json")
                 .header("Authorization", "Bearer " + apiKey)
                 .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build();
+    }
+
+    /**
+     *
+     * готовый {@link Request} для OpenAI API.
+     * @param bodyJson JSON-объект запроса
+     * @param apiKey   ключ OpenAI
+     * @return объект {@link Request}
+     * @throws JsonProcessingException если сериализация JSON завершилась ошибкой
+     */
+    public static Request buildOkHttpRequest(ObjectNode bodyJson, String apiKey) throws JsonProcessingException {
+        String body = buildRequestBody(bodyJson);
+        MediaType mediaType = MediaType.parse("application/json");
+        RequestBody requestBody = RequestBody.create(mediaType, body);
+
+        return new Request.Builder()
+                .url("https://api.openai.com/v1/chat/completions")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Authorization", "Bearer " + apiKey)
+                .post(requestBody)
                 .build();
     }
 

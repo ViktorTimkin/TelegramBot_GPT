@@ -1,17 +1,18 @@
 package org.example.bot.web.weather;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import org.example.bot.config.ApiConfig;
+import okhttp3.Request;
 
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import java.io.IOException;
 import java.util.List;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import okhttp3.Response;
+import org.example.bot.config.ApiConfig;
 import org.example.bot.util.OpenAiRequestBuilder;
 
-import static org.example.bot.util.HttpClientProvider.JAVA_HTTP_CLIENT;
+import static org.example.bot.util.HttpClientProvider.COMMON_HTTP_CLIENT;
 
 /**
  * Класс используется для извлечения названия населённого пункта
@@ -49,18 +50,24 @@ public class WeatherLocationExtractor {
             ObjectNode userMessage = OpenAiRequestBuilder.buildUserMessage(prompt);
             ObjectNode bodyJson = OpenAiRequestBuilder.buildChatRequest("gpt-5-mini", List.of(userMessage));
 
-            HttpRequest request = OpenAiRequestBuilder.buildHttpRequest(bodyJson, ApiConfig.getKeyOpenAi().get(0));
-            HttpResponse<String> response = JAVA_HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+            Request request = OpenAiRequestBuilder.buildOkHttpRequest(bodyJson, ApiConfig.getKeyOpenAi().get(0));
 
-            JsonNode jsonNode = objectMapper.readTree(response.body());
-            String content = jsonNode.at("/choices/0/message/content").asText();
-            content = content
-                    .replace("```json", "")
-                    .replace("```", "")
-                    .trim();
-            JsonNode parsed = objectMapper.readTree(content);
-            String location = parsed.has("location") ? parsed.get("location").asText(null) : null;
-            return new WeatherRequest(location, null);
+            try(Response response = COMMON_HTTP_CLIENT.newCall(request).execute()) {
+                if (!response.isSuccessful()) {
+                    throw new IOException("Ошибка OpenAI API: " + response.code() + " - " + response.message());
+                }
+                String responseBody  = response.body().string();
+                JsonNode jsonNode = objectMapper.readTree(responseBody );
+
+                String content = jsonNode.at("/choices/0/message/content").asText();
+                content = content
+                        .replace("```json", "")
+                        .replace("```", "")
+                        .trim();
+                JsonNode parsed = objectMapper.readTree(content);
+                String location = parsed.has("location") ? parsed.get("location").asText(null) : null;
+                return new WeatherRequest(location, null);
+            }
         } catch (Exception e) {
             e.printStackTrace();
             return new WeatherRequest(null, null);
