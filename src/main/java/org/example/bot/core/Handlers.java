@@ -102,6 +102,21 @@ public class Handlers {
             if (waiting != null) { //сначала редактируем на текст расшифровки
                 bot.editTextMessage(chatId, "📝 Расшифровка: " + text, waiting.getMessageId());
             }
+
+            // специально для погоды
+            Category category = RequestClassifier.classify(text);
+            if (category == Category.WEATHER) {
+                handleText(chatId, text, waiting);
+                return;
+            }
+            if (category == Category.ACTUAL_SEARCH) {
+                List<SearchResult> searchResults = googleWebSearch.search(text);
+                String result = bot.generateResponseWithSearch(text, searchResults);
+                bot.editTextMessage(chatId, result, waiting.getMessageId());
+                return;
+            }
+
+            //дальше обычный текстовый запрос
             String response = bot.generateResponse(text);
             if (waiting != null) { //затем просим гпт дать ответ и снова редактируем
                 bot.editTextMessage(chatId, response, waiting.getMessageId());
@@ -165,7 +180,6 @@ public class Handlers {
             handleError(chatId, e);
         }
     }
-
 
     private WeatherPeriod detectWeatherPeriod(String text) {
         String lower = text.toLowerCase();
