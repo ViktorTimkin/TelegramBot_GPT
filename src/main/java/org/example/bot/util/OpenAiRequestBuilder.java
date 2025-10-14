@@ -8,8 +8,6 @@ import okhttp3.MediaType;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 
-import java.net.URI;
-import java.net.http.HttpRequest;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -62,23 +60,6 @@ public class OpenAiRequestBuilder {
      */
     public static String buildRequestBody(ObjectNode bodyJson) throws JsonProcessingException {
         return objectMapper.writeValueAsString(bodyJson);
-    }
-
-    /**
-     * готовый {@link HttpRequest} для OpenAI API.
-     * @param bodyJson JSON-объект запроса
-     * @param apiKey   ключ OpenAI
-     * @return объект {@link HttpRequest}
-     * @throws JsonProcessingException если сериализация JSON завершилась ошибкой
-     */
-    public static HttpRequest buildHttpRequest(ObjectNode bodyJson, String apiKey) throws JsonProcessingException {
-        String body = objectMapper.writeValueAsString(bodyJson);
-        return HttpRequest.newBuilder()
-                .uri(URI.create("https://api.openai.com/v1/chat/completions"))
-                .header("Content-Type", "application/json")
-                .header("Authorization", "Bearer " + apiKey)
-                .POST(HttpRequest.BodyPublishers.ofString(body))
-                .build();
     }
 
     /**
