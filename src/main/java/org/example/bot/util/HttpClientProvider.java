@@ -16,7 +16,7 @@ public class HttpClientProvider {
             .readTimeout(20, TimeUnit.SECONDS) // время ожидания чтения после подключения
             .callTimeout(30, TimeUnit.SECONDS) // общее время на общий http вызов, чтобы не зависнуть
             .retryOnConnectionFailure(true) // автоматом повторяет запрос при обрыве
-            //OpenAI и google иногда перенаправляют запросы без этого может упасть при нестабильной сети
+            //Api погоды и google иногда перенаправляют запросы, без этого может упасть при нестабильной сети(301,302)
             .followRedirects(true)
             .followSslRedirects(true)
             .build();

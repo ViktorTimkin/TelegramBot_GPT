@@ -127,21 +127,35 @@ public class AudioTranscriptions {
             return baos.toByteArray();
 
         } finally {
-            if (recorder != null) {
-                try {
-                    recorder.stop();
-                    recorder.release();
-                } catch (Exception ex) {
-                    logger.warn("Ошибка при закрытии recorder", ex);
-                }
+            safeStop(recorder, grabber);
+        }
+    }
+    /**
+     * Безопасно останавливает и освобождает ресурсы FFmpegFrameRecorder и FFmpegFrameGrabber.
+     * Этот метод предназначен для вызова в блоке finally, чтобы гарантировать
+     * корректное освобождение нативных ресурсов даже в случае ошибок при инициализации
+     * или во время обработки аудиопотока.
+     * Если любой из объектов равен null или его stop(), release() выбрасывают исключение,
+     * метод перехватывает его, чтобы не прервать выполнение основной логики.
+     *
+     * @param recorder экземпляр {@link FFmpegFrameRecorder}, может быть {@code null}
+     * @param grabber  экземпляр {@link FFmpegFrameGrabber}, может быть {@code null}
+     */
+    private void safeStop(FFmpegFrameRecorder recorder, FFmpegFrameGrabber grabber) {
+        if (recorder != null) {
+            try {
+                recorder.stop();
+                recorder.release();
+            } catch (Exception e) {
+                logger.warn("Ошибка при закрытии FFmpegFrameRecorder", e);
             }
-            if (grabber != null) {
-                try {
-                    grabber.stop();
-                    grabber.release();
-                } catch (Exception ex) {
-                    logger.warn("Ошибка при закрытии grabber", ex);
-                }
+        }
+        if (grabber != null) {
+            try {
+                grabber.stop();
+                grabber.release();
+            } catch (Exception e) {
+                logger.warn("Ошибка при закрытии FFmpegFrameGrabber", e);
             }
         }
     }
