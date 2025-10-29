@@ -182,7 +182,10 @@ public class BotGPT extends TelegramLongPollingBot {
                     userText);
 
             Request request = OpenAiRequestBuilder.buildOkHttpRequest(bodyJson, ApiConfig.getKeyOpenAi().get(0));
+            long start = System.currentTimeMillis();//********
             try(Response response = COMMON_HTTP_CLIENT.newCall(request).execute()) {
+                long elapsed = System.currentTimeMillis() - start;//***********
+                logger.info("OpenAI текстовый запрос занял {} мс", elapsed);//**********
                 return extractContent(response);
             }
 
@@ -223,7 +226,10 @@ public class BotGPT extends TelegramLongPollingBot {
 
             Request request = OpenAiRequestBuilder.buildOkHttpRequest(bodyJson, ApiConfig.getKeyOpenAi().get(0));
 
+            long start = System.currentTimeMillis();//********
             try(Response response = COMMON_HTTP_CLIENT.newCall(request).execute()) {
+                long elapsed = System.currentTimeMillis() - start;//***********
+                logger.info("OpenAI Гугл запрос занял {} мс", elapsed);//**********
                 return extractContent(response);
             }
 
@@ -255,12 +261,17 @@ public class BotGPT extends TelegramLongPollingBot {
             ObjectNode bodyJson = OpenAiRequestBuilder.buildDefaultChatRequest(prompt);
 
             Request request = OpenAiRequestBuilder.buildOkHttpRequest(bodyJson, ApiConfig.getKeyOpenAi().get(0));
+
+            long start = System.currentTimeMillis();//********
             try(Response response = COMMON_HTTP_CLIENT.newCall(request).execute()) {
+                long elapsed = System.currentTimeMillis() - start;//***********
+
                 String content = extractContent(response);
 
                 if (content == null || content.isBlank()) {
                     return "К сожалению, не удалось сформировать прогноз для " + location;
                 }
+                logger.info("OpenAI погодный запрос занял {} мс", elapsed);//**********
                 return content.trim();
             }
 
