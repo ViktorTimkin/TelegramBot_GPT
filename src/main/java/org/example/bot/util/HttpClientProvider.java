@@ -1,23 +1,40 @@
 package org.example.bot.util;
 
 import okhttp3.OkHttpClient;
+import okhttp3.dnsoverhttps.DnsOverHttps;
+import okhttp3.HttpUrl;
 
-import java.util.concurrent.TimeUnit;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.time.Duration;
 
-/**
- * Единый общий HTTP-клиент для всех сетевых запросов, чтобы избежать дублирования конфигурации.
- * По усмотрению можно добавить перехватчик логов или прокси
- */
 public class HttpClientProvider {
-    private HttpClientProvider() {} // запрет на создание экземпляров
+    private static final OkHttpClient DNS_CLIENT = new OkHttpClient.Builder().build();
+
+    private static final DnsOverHttps DOH_DNS;
+
+    static {
+        try {
+            DOH_DNS = new DnsOverHttps.Builder()
+                    .client(DNS_CLIENT)
+                    .url(HttpUrl.get("https://cloudflare-dns.com/dns-query"))
+                    .bootstrapDnsHosts(
+                            InetAddress.getByName("1.1.1.1"),
+                            InetAddress.getByName("1.0.0.1")
+                    )
+                    .build();
+        } catch (UnknownHostException e) {
+            throw new RuntimeException(e);
+        }
+    }
 
     public static final OkHttpClient COMMON_HTTP_CLIENT = new OkHttpClient.Builder()
-            .connectTimeout(8, TimeUnit.SECONDS) // время ожидания TCP соединения
-            .readTimeout(60, TimeUnit.SECONDS) // время ожидания чтения после подключения
-            .callTimeout(70, TimeUnit.SECONDS) // общее время на общий http вызов, чтобы не зависнуть
-            .retryOnConnectionFailure(true) // автоматом повторяет запрос при обрыве
-            //Api погоды и google иногда перенаправляют запросы, без этого может упасть при нестабильной сети(301,302)
+            .connectTimeout(Duration.ofSeconds(10))
+            .readTimeout(Duration.ofSeconds(60))
+            .callTimeout(Duration.ofSeconds(90))
+            .retryOnConnectionFailure(true)
             .followRedirects(true)
             .followSslRedirects(true)
+            .dns(DOH_DNS)
             .build();
 }
