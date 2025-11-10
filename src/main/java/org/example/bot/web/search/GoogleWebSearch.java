@@ -13,6 +13,11 @@ import org.slf4j.LoggerFactory;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.example.bot.util.HttpClientProvider.COMMON_HTTP_CLIENT;
 
@@ -25,6 +30,7 @@ public class GoogleWebSearch {
     private static final String GOOGLE_SEARCH_URL = "https://www.googleapis.com/customsearch/v1";
     private final String apiKey;
     private final String searchEngineId;
+    private static final ExecutorService executor = Executors.newFixedThreadPool(4);
 
     public GoogleWebSearch(String apiKey, String searchEngineId) {
         this.apiKey = apiKey;
@@ -46,7 +52,7 @@ public class GoogleWebSearch {
                     + "?key=" + apiKey
                     + "&cx=" + searchEngineId
                     + "&q=" + encodedQuery
-                    + "&num=2";
+                    + "&num=5";
 
             try (Response response = COMMON_HTTP_CLIENT.newCall(new Request.Builder().url(url).get().build()).execute()) {
                 if (!response.isSuccessful()) {
@@ -57,8 +63,8 @@ public class GoogleWebSearch {
                 JSONArray items = new JSONObject(response.body().string()).optJSONArray("items");
                 if (items == null) return List.of();
 
-                List<SearchResult> results = new ArrayList<>();
-                for (int i = 0; i < items.length() && results.size() < 2; i++) {
+                List<CompletableFuture<SearchResult>> futures = new ArrayList<>();
+                for (int i = 0; i < items.length(); i++) {
                     JSONObject it = items.getJSONObject(i);
                     String title = it.optString("title");
                     String link = it.optString("link");
@@ -67,11 +73,22 @@ public class GoogleWebSearch {
                     if (!isRelevant(query, title, snippet, link)) {
                         continue;
                     }
-
-                    String content = fetchMainContent(link);
-                    results.add(new SearchResult(title, link, snippet, content));
+                    // асинхронно?
+                    futures.add(CompletableFuture.supplyAsync(() ->
+                    {
+                        String content = fetchMainContent(link);
+                        if (isContentUseful(query, content)) {
+                            return new SearchResult(title, link, snippet, content);
+                        }
+                        return null;
+                    }, executor));
                 }
-                return results;
+                // надо собрать результаты
+                return futures.stream()
+                        .map(CompletableFuture::join)
+                        .filter(Objects::nonNull)
+                        .limit(2)
+                        .toList();
             }
         } catch (Exception e) {
             logger.error("Ошибка во время поиска в Google", e);
@@ -95,6 +112,10 @@ public class GoogleWebSearch {
                 return true;
             }
         }
+        return false;
+    }
+
+    private boolean isContentUseful(String query, String content) {
         return false;
     }
 
