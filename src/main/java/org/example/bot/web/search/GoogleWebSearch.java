@@ -14,6 +14,7 @@ import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -116,7 +117,25 @@ public class GoogleWebSearch {
     }
 
     private boolean isContentUseful(String query, String content) {
-        return false;
+        if (content == null || content.isEmpty()) {
+            return false;
+        }
+        String[] words = query.toLowerCase().split("\\s+");
+        int total = 0, hits = 0;
+        for(String w: words){
+            if (isIgnoredWord(w) || w.length() < 3) {
+                continue;
+            }
+            total++;
+            if (content.contains(w)) {
+                hits++;
+            }
+        }
+        return total > 0 && (hits / (double) total) >= 0.3;
+    }
+
+    private boolean isIgnoredWord(String word) {
+        return Set.of("когда", "где", "что", "как", "это", "в", "на", "из", "о", "и", "или", "для", "по").contains(word);
     }
 
     /**
