@@ -109,6 +109,7 @@ public class GoogleWebSearch {
 
         for (String word : q.split("\\s+")) {
             if (word.length() < 3) continue; // игнорируем короткие слова
+            if (isIgnoredWord(word)) continue;
             if (t.contains(word) || s.contains(word) || l.contains(word)) {
                 return true;
             }
