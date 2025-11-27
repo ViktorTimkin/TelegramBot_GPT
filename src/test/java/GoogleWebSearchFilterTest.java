@@ -22,7 +22,7 @@ public class GoogleWebSearchFilterTest {
     }
     @Test
     @DisplayName("Положительный тест релевантности в титуле")
-    void relevantTitle_True() throws NoSuchMethodException {
+    void relevantTitleTest_True() throws NoSuchMethodException {
         assertTrue(invokeIsRelevant(search(),
                 "Симптомы диабета",
                 "Первые симптомы диабета",
@@ -32,7 +32,7 @@ public class GoogleWebSearchFilterTest {
     }
     @Test
     @DisplayName("Отрицательный тест релевантности в титуле")
-    void relevantTitle_False() throws NoSuchMethodException {
+    void relevantTitleTest_False() throws NoSuchMethodException {
         assertFalse(invokeIsRelevant(search(),
                 "Симптомы диабета",
                 "Как приготовить блины",
@@ -43,7 +43,7 @@ public class GoogleWebSearchFilterTest {
 
     @Test
     @DisplayName("Отрицательный тест релевантности сниппетов")
-    void relevantSnippet_False() throws NoSuchMethodException {
+    void relevantSnippetTest_False() throws NoSuchMethodException {
         assertFalse(invokeIsRelevant(
                 search(),
                 "цена 4060 Ti",
@@ -54,7 +54,7 @@ public class GoogleWebSearchFilterTest {
     }
     @Test
     @DisplayName("Положительный тест релевантности url")
-    void relevantUrl_True() throws NoSuchMethodException {
+    void relevantUrlTest_True() throws NoSuchMethodException {
         assertTrue(invokeIsRelevant(
                 search(),
                 "обзор honda civic",
@@ -65,7 +65,7 @@ public class GoogleWebSearchFilterTest {
     }
     @Test
     @DisplayName("Отрицательный тест на релевантность url")
-    void relevantUrl_False() throws NoSuchMethodException {
+    void relevantUrlTest_False() throws NoSuchMethodException {
         assertFalse(invokeIsRelevant(
                 search(),
                 "обзор nvidia 5070 Ti",
@@ -76,7 +76,7 @@ public class GoogleWebSearchFilterTest {
     }
     @Test
     @DisplayName("Отрицательный тест на игнорирование мусорных слов")
-    void shortCommonWords_False() throws NoSuchMethodException {
+    void shortCommonWordsTest_False() throws NoSuchMethodException {
         assertFalse(invokeIsRelevant(
                 search(),
                 "Что нового в IT",
