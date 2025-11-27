@@ -1,5 +1,6 @@
 package org.example.bot.web.search;
 
+import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 import org.json.JSONArray;
@@ -32,10 +33,19 @@ public class GoogleWebSearch {
     private final String apiKey;
     private final String searchEngineId;
     private static final ExecutorService executor = Executors.newFixedThreadPool(4);
+    private final OkHttpClient okHttpClient;
 
     public GoogleWebSearch(String apiKey, String searchEngineId) {
         this.apiKey = apiKey;
         this.searchEngineId = searchEngineId;
+        this.okHttpClient = COMMON_HTTP_CLIENT;
+    }
+
+    // Для тестов
+    public GoogleWebSearch(String apiKey, String searchEngineId, OkHttpClient okHttpClient) {
+        this.apiKey = apiKey;
+        this.searchEngineId = searchEngineId;
+        this.okHttpClient = okHttpClient;
     }
 
     /**
@@ -55,7 +65,7 @@ public class GoogleWebSearch {
                     + "&q=" + encodedQuery
                     + "&num=5";
 
-            try (Response response = COMMON_HTTP_CLIENT.newCall(new Request.Builder().url(url).get().build()).execute()) {
+            try (Response response = okHttpClient.newCall(new Request.Builder().url(url).get().build()).execute()) {
                 if (!response.isSuccessful()) {
                     logger.error("Ошибка при поиске: {} {}", response.code(), response.message());
                     return List.of();

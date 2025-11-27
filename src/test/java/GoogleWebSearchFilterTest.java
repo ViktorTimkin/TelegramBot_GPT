@@ -1,3 +1,4 @@
+import okhttp3.OkHttpClient;
 import org.example.bot.web.search.GoogleWebSearch;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -6,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class GoogleWebSearchFilterTest {
+
     private GoogleWebSearch search() {
         return new GoogleWebSearch("fakeKey", "fakeCx");
     }
