@@ -95,7 +95,7 @@ public class OpenAiRequestBuilder {
         for (String content : contents) {
             messages.add(buildUserMessage(content));
         }
-        return buildChatRequest("gpt-5", messages);
+        return buildChatRequest("gpt-5.2-chat-latest", messages); // прошлая gpt-5
     }
 
     /**
@@ -110,7 +110,6 @@ public class OpenAiRequestBuilder {
         List<ObjectNode> messages = new ArrayList<>();
         messages.add(buildSystemMessage(systemMessage));
         messages.add(buildUserMessage(userMessage));
-        return buildChatRequest("gpt-5", messages);
+        return buildChatRequest("gpt-5.2-chat-latest", messages); // прошлая gpt-5
     }
-
 }

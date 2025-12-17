@@ -74,8 +74,8 @@ public class BotGPT extends TelegramLongPollingBot {
         }
         SendMessage message = new SendMessage();
         message.setChatId(chatId.toString());
-        message.setParseMode("MarkdownV2");
-        message.setText(prepareTelegramMarkdownV2(text));
+        message.setParseMode("HTML"); //MarkdownV2
+        message.setText(prepareTelegramHtml(text)); //prepareTelegramMarkdownV2
         try {
             execute(message);
         } catch (TelegramApiException e) {
@@ -93,8 +93,8 @@ public class BotGPT extends TelegramLongPollingBot {
      */
     public Message sentThinking(Long chatId, String text) {
         SendMessage msg = new SendMessage(chatId.toString(), text);
-        msg.setParseMode("MarkdownV2");
-        msg.setText(prepareTelegramMarkdownV2(text));
+        msg.setParseMode("HTML"); //MarkdownV2
+        msg.setText(prepareTelegramHtml(text)); // prepareTelegramMarkdownV2
         try {
             return execute(msg); // возвращает объект с messageId
         } catch (TelegramApiException e) {
@@ -114,8 +114,8 @@ public class BotGPT extends TelegramLongPollingBot {
         EditMessageText edit = new EditMessageText();
         edit.setChatId(chatId.toString());
         edit.setMessageId(messageId);
-        edit.setParseMode("MarkdownV2");
-        edit.setText(prepareTelegramMarkdownV2(newText));
+        edit.setParseMode("HTML"); // MarkdownV2
+        edit.setText(prepareTelegramHtml(newText)); //prepareTelegramMarkdownV2
         try {
             execute(edit);
         } catch (TelegramApiException e) {
@@ -123,32 +123,14 @@ public class BotGPT extends TelegramLongPollingBot {
         }
     }
 
-    /**
-     * Защищает опасные символы, чтобы они не ломали Markdown-разметку
-     *
-     * @param text - текст, который нужно отправить пользователю
-     * @return безопасный текст
-     */
-    private String escapeMarkdownV2(String text) {
-        if (text == null) {
+    private String escapeHtml(String text) {
+        if (text == null || text.isBlank()) {
             return "";
         }
-        char[] specials = new char[]{
-                '_', '*', '[', ']', '(', ')', '~', '`', '>', '#', '+', '-', '=', '|', '{', '}', '.', '!', '\\'
-        };
-        StringBuilder sb = new StringBuilder(text.length() * 2);
-        outer:
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            for (char s: specials) {
-                if (c==s) {
-                    sb.append('\\').append(c);
-                    continue outer;// сразу перейти к следующей итерации внешнего цикла
-                }
-            }
-            sb.append(c);
-        }
-        return sb.toString();
+        return text
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;");
     }
 
     /**
@@ -157,10 +139,10 @@ public class BotGPT extends TelegramLongPollingBot {
      * @param text - текст пользователя
      * @return обрезанный текст
      */
-    private String prepareTelegramMarkdownV2(String text){
-        String escaped = escapeMarkdownV2(text);
-        if (escaped.length() > TELEGRAM_MAX_LEN) {
-            String suffix = "\n\n[Сообщение обрезано]";
+    private String prepareTelegramHtml(String text) {
+        String escaped = escapeHtml(text);
+        if(escaped.length() > TELEGRAM_MAX_LEN) {
+            String suffix = "<br><br><i>[Сообщение обрезано]</i>";
             return escaped.substring(0, TELEGRAM_MAX_LEN - suffix.length()) + suffix;
         }
         return escaped;
@@ -176,11 +158,11 @@ public class BotGPT extends TelegramLongPollingBot {
         try {
             // JSON тела запроса
             ObjectNode bodyJson = OpenAiRequestBuilder.buildDefaultChatRequestWithSystem(
-                    "Ты ассистент. Отвечай прямо и полезно на любой вопрос. " +
-                            "Не ограничивайся отказами, не перенаправляй к специалистам вместо ответа. " +
+                    "Ты ассистент. Отвечай прямо и полезно на любой вопрос. НЕ используй Markdown " +
+                    "Можно использовать эмодзи" +
                             "Основной ответ всегда содержит фактическую или пояснительную информацию.",
                     userText);
-
+            //Не ограничивайся отказами, не перенаправляй к специалистам вместо ответа.
             Request request = OpenAiRequestBuilder.buildOkHttpRequest(bodyJson, ApiConfig.getKeyOpenAi().get(0));
             long start = System.currentTimeMillis();//********
             try(Response response = COMMON_HTTP_CLIENT.newCall(request).execute()) {

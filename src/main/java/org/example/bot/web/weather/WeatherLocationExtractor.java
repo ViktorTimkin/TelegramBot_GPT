@@ -29,9 +29,9 @@ public class WeatherLocationExtractor {
             "Октябрьский", Set.of("октябрьский", "в октябрьском", "из октябрьского", "для октябрьского",
                     "октябрьского", "октябрьскому", "октябрьском", "октябрьским"),
             "Уфа", Set.of("уфа", "уфе", "в уфе", "из уфы", "для уфы", "уфу", "уфой"),
-            "Нижнее Аврюзово", Set.of("нижнее аврюзово", "в нижнем аврюзове", "из нижнего аврюзова",
+            "Нижнее Аврюзово", Set.of("нижнее аврюзово", "в нижнем аврюзове", "в нижнем аврюзова", "из нижнего аврюзова",
                     "для нижнего аврюзова", "нижнего аврюзова", "нижнему аврюзову",
-                    "нижним аврюзовом", "в нижнее аврюзово"),
+                    "нижним аврюзовом", "в нижнее аврюзово", "нижнем аврюзово"),
             "Верхнее Аврюзово", Set.of("верхнее аврюзово", "в верхнем аврюзове", "из верхнего аврюзова",
                     "для верхнего аврюзова", "верхнего аврюзова", "верхнему аврюзову",
                     "верхним аврюзовом", "в верхнее аврюзово"),
@@ -72,7 +72,7 @@ public class WeatherLocationExtractor {
                     """.formatted(userText);
 
             ObjectNode userMessage = OpenAiRequestBuilder.buildUserMessage(prompt);
-            ObjectNode bodyJson = OpenAiRequestBuilder.buildChatRequest("gpt-5-mini", List.of(userMessage));
+            ObjectNode bodyJson = OpenAiRequestBuilder.buildChatRequest("gpt-5.2-nano", List.of(userMessage));// прошлая gpt-5-mini
 
             Request request = OpenAiRequestBuilder.buildOkHttpRequest(bodyJson, ApiConfig.getKeyOpenAi().get(0));
 
