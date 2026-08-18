@@ -1,4 +1,3 @@
-import okhttp3.OkHttpClient;
 import org.example.bot.web.search.GoogleWebSearch;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -11,6 +10,7 @@ public class GoogleWebSearchFilterTest {
     private GoogleWebSearch search() {
         return new GoogleWebSearch("fakeKey", "fakeCx");
     }
+
     /// Общий метод который проверит релевантность каждого пункта
     private boolean invokeIsRelevant(GoogleWebSearch s, String q, String t, String sn, String l) {
         try {
@@ -22,19 +22,21 @@ public class GoogleWebSearchFilterTest {
             throw new RuntimeException(e);
         }
     }
+
     @Test
     @DisplayName("Положительный тест релевантности в титуле")
-    void relevantTitleTest_True() throws NoSuchMethodException {
+    void relevantTitleTest_True() {
         assertTrue(invokeIsRelevant(search(),
                 "Симптомы диабета",
                 "Первые симптомы диабета",
                 "",
                 ""
-                ));
+        ));
     }
+
     @Test
     @DisplayName("Отрицательный тест релевантности в титуле")
-    void relevantTitleTest_False() throws NoSuchMethodException {
+    void relevantTitleTest_False() {
         assertFalse(invokeIsRelevant(search(),
                 "Симптомы диабета",
                 "Как приготовить блины",
@@ -45,7 +47,7 @@ public class GoogleWebSearchFilterTest {
 
     @Test
     @DisplayName("Отрицательный тест релевантности сниппетов")
-    void relevantSnippetTest_False() throws NoSuchMethodException {
+    void relevantSnippetTest_False() {
         assertFalse(invokeIsRelevant(
                 search(),
                 "цена 4060 Ti",
@@ -54,9 +56,10 @@ public class GoogleWebSearchFilterTest {
                 ""
         ));
     }
+
     @Test
     @DisplayName("Положительный тест релевантности url")
-    void relevantUrlTest_True() throws NoSuchMethodException {
+    void relevantUrlTest_True() {
         assertTrue(invokeIsRelevant(
                 search(),
                 "обзор honda civic",
@@ -65,9 +68,10 @@ public class GoogleWebSearchFilterTest {
                 "http://cars.com/honda_civic"
         ));
     }
+
     @Test
     @DisplayName("Отрицательный тест на релевантность url")
-    void relevantUrlTest_False() throws NoSuchMethodException {
+    void relevantUrlTest_False() {
         assertFalse(invokeIsRelevant(
                 search(),
                 "обзор nvidia 5070 Ti",
@@ -76,9 +80,10 @@ public class GoogleWebSearchFilterTest {
                 "http://telegtam.com"
         ));
     }
+
     @Test
     @DisplayName("Отрицательный тест на игнорирование мусорных слов")
-    void shortCommonWordsTest_False() throws NoSuchMethodException {
+    void shortCommonWordsTest_False() {
         assertFalse(invokeIsRelevant(
                 search(),
                 "Что нового в IT",

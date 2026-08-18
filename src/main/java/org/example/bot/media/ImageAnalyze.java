@@ -69,11 +69,10 @@ public class ImageAnalyze {
         GetFile getFile = new GetFile(fileId);
         File telegramFile = bot.execute(getFile);
 
-        //теперь нужно получить как то filePath и обратиться к серверу телеги через url
         String filePath = telegramFile.getFilePath();
 
         String urlPath = "https://api.telegram.org/file/bot" + ApiConfig.getTokenBot() + "/" + filePath;
-        String filename = filePath.substring(filePath.lastIndexOf('/') + 1); //имя формируем из пути
+        String filename = filePath.substring(filePath.lastIndexOf('/') + 1);
         try (InputStream inputStream = new URL(urlPath).openStream()) {
             byte[] imageByte = inputStream.readAllBytes();
             return new ImageData(imageByte, filename);
@@ -95,9 +94,9 @@ public class ImageAnalyze {
         }
         PhotoSize photoSize;
         if (photo.size() >= 2) {
-            photoSize = photo.get(photo.size() - 2);// берём предпоследний вариант для экономии токенов
+            photoSize = photo.get(photo.size() - 2);
         } else {
-            photoSize = photo.getFirst(); // берём единственный вариант, если всего один
+            photoSize = photo.getFirst();
         }
         return photoSize.getFileId();
     }
@@ -106,7 +105,7 @@ public class ImageAnalyze {
      * Сборка HTTP запроса изображения и отправка его в OpenAI
      *
      * @param imageBytes - массив байтов изображения
-     * @param filename - имя файла
+     * @param filename   - имя файла
      * @return текстовый ответ от OpenAI
      * @throws IOException - если произошла ошибка при работе с сетью или потоками
      */
@@ -117,9 +116,7 @@ public class ImageAnalyze {
             mimeType = "image/jpeg";
             log.warn("Не удалось определить MIME тип по имени файла '{}'", filename);
         }
-
         String base64Image = Base64.getEncoder().encodeToString(imageBytes);
-
         String json = """
                 {
                   "model": "gpt-4o",
@@ -171,6 +168,7 @@ public class ImageAnalyze {
 
     /**
      * Защита от спецсимволов.
+     *
      * @param text - текст от пользователя
      * @return - возвращает чисты текст
      */
@@ -185,7 +183,7 @@ public class ImageAnalyze {
     /**
      * Вспомогательный класс для хранения потока и имени файла
      *
-     * @param bytes - массив байтов изображения
+     * @param bytes    - массив байтов изображения
      * @param filename - имя файла
      */
     private record ImageData(byte[] bytes, String filename) {

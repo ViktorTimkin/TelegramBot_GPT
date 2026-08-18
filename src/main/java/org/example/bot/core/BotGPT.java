@@ -24,8 +24,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import static org.example.bot.util.HttpClientProvider.COMMON_HTTP_CLIENT;
 
+import static org.example.bot.util.HttpClientProvider.COMMON_HTTP_CLIENT;
 
 
 /**
@@ -74,8 +74,8 @@ public class BotGPT extends TelegramLongPollingBot {
         }
         SendMessage message = new SendMessage();
         message.setChatId(chatId.toString());
-        message.setParseMode("HTML"); //MarkdownV2
-        message.setText(prepareTelegramHtml(text)); //prepareTelegramMarkdownV2
+        message.setParseMode("HTML");
+        message.setText(prepareTelegramHtml(text));
         try {
             execute(message);
         } catch (TelegramApiException e) {
@@ -93,15 +93,16 @@ public class BotGPT extends TelegramLongPollingBot {
      */
     public Message sentThinking(Long chatId, String text) {
         SendMessage msg = new SendMessage(chatId.toString(), text);
-        msg.setParseMode("HTML"); //MarkdownV2
-        msg.setText(prepareTelegramHtml(text)); // prepareTelegramMarkdownV2
+        msg.setParseMode("HTML");
+        msg.setText(prepareTelegramHtml(text));
         try {
-            return execute(msg); // возвращает объект с messageId
+            return execute(msg);
         } catch (TelegramApiException e) {
             logger.error("Ошибка при отправке временного сообщения", e);
             return null;
         }
     }
+
     /**
      * Редактирует ранее отправленное сообщение, заменяя его содержимое новым текстом.
      * Используется для обновления временного сообщения "Думаю"
@@ -114,8 +115,8 @@ public class BotGPT extends TelegramLongPollingBot {
         EditMessageText edit = new EditMessageText();
         edit.setChatId(chatId.toString());
         edit.setMessageId(messageId);
-        edit.setParseMode("HTML"); // MarkdownV2
-        edit.setText(prepareTelegramHtml(newText)); //prepareTelegramMarkdownV2
+        edit.setParseMode("HTML");
+        edit.setText(prepareTelegramHtml(newText));
         try {
             execute(edit);
         } catch (TelegramApiException e) {
@@ -136,12 +137,13 @@ public class BotGPT extends TelegramLongPollingBot {
     /**
      * Обрезает полученный текст до 4096 символов, по правилам Телеграмма,
      * чтобы не поймать ошибку(крайняя мера)
+     *
      * @param text - текст пользователя
      * @return обрезанный текст
      */
     private String prepareTelegramHtml(String text) {
         String escaped = escapeHtml(text);
-        if(escaped.length() > TELEGRAM_MAX_LEN) {
+        if (escaped.length() > TELEGRAM_MAX_LEN) {
             String suffix = "<br><br><i>[Сообщение обрезано]</i>";
             return escaped.substring(0, TELEGRAM_MAX_LEN - suffix.length()) + suffix;
         }
@@ -156,21 +158,18 @@ public class BotGPT extends TelegramLongPollingBot {
      */
     public String generateResponse(String userText) {
         try {
-            // JSON тела запроса
             ObjectNode bodyJson = OpenAiRequestBuilder.buildDefaultChatRequestWithSystem(
                     "Ты ассистент. Отвечай прямо и полезно на любой вопрос. НЕ используй Markdown " +
-                    "Можно использовать эмодзи" +
+                            "Можно использовать эмодзи" +
                             "Основной ответ всегда содержит фактическую или пояснительную информацию.",
                     userText);
-            //Не ограничивайся отказами, не перенаправляй к специалистам вместо ответа.
             Request request = OpenAiRequestBuilder.buildOkHttpRequest(bodyJson, ApiConfig.getKeyOpenAi().get(0));
-            long start = System.currentTimeMillis();//********
-            try(Response response = COMMON_HTTP_CLIENT.newCall(request).execute()) {
-                long elapsed = System.currentTimeMillis() - start;//***********
-                logger.info("OpenAI текстовый запрос занял {} мс", elapsed);//**********
+            long start = System.currentTimeMillis();
+            try (Response response = COMMON_HTTP_CLIENT.newCall(request).execute()) {
+                long elapsed = System.currentTimeMillis() - start;
+                logger.info("OpenAI текстовый запрос занял {} мс", elapsed);
                 return extractContent(response);
             }
-
         } catch (IOException e) {
             logger.error("Ошибка сети при вызове OpenAI", e);
             throw new OpenAiServiceException("Проблема с сетью или OpenAI API", e);
@@ -208,13 +207,12 @@ public class BotGPT extends TelegramLongPollingBot {
 
             Request request = OpenAiRequestBuilder.buildOkHttpRequest(bodyJson, ApiConfig.getKeyOpenAi().get(0));
 
-            long start = System.currentTimeMillis();//********
-            try(Response response = COMMON_HTTP_CLIENT.newCall(request).execute()) {
-                long elapsed = System.currentTimeMillis() - start;//***********
-                logger.info("OpenAI Гугл запрос занял {} мс", elapsed);//**********
+            long start = System.currentTimeMillis();
+            try (Response response = COMMON_HTTP_CLIENT.newCall(request).execute()) {
+                long elapsed = System.currentTimeMillis() - start;
+                logger.info("OpenAI Гугл запрос занял {} мс", elapsed);
                 return extractContent(response);
             }
-
         } catch (IOException e) {
             logger.error("Ошибка сети при вызове OpenAI", e);
             throw new OpenAiServiceException("Проблема с сетью или OpenAI API", e);
@@ -244,19 +242,18 @@ public class BotGPT extends TelegramLongPollingBot {
 
             Request request = OpenAiRequestBuilder.buildOkHttpRequest(bodyJson, ApiConfig.getKeyOpenAi().get(0));
 
-            long start = System.currentTimeMillis();//********
-            try(Response response = COMMON_HTTP_CLIENT.newCall(request).execute()) {
-                long elapsed = System.currentTimeMillis() - start;//***********
+            long start = System.currentTimeMillis();
+            try (Response response = COMMON_HTTP_CLIENT.newCall(request).execute()) {
+                long elapsed = System.currentTimeMillis() - start;
 
                 String content = extractContent(response);
 
                 if (content == null || content.isBlank()) {
                     return "К сожалению, не удалось сформировать прогноз для " + location;
                 }
-                logger.info("OpenAI погодный запрос занял {} мс", elapsed);//**********
+                logger.info("OpenAI погодный запрос занял {} мс", elapsed);
                 return content.trim();
             }
-
         } catch (IOException e) {
             logger.error("Ошибка сети при вызове OpenAI", e);
             throw new OpenAiServiceException("Проблема с сетью или OpenAI API", e);

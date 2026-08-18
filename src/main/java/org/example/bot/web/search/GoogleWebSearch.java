@@ -41,7 +41,6 @@ public class GoogleWebSearch {
         this.okHttpClient = COMMON_HTTP_CLIENT;
     }
 
-    // Для тестов
     public GoogleWebSearch(String apiKey, String searchEngineId, OkHttpClient okHttpClient) {
         this.apiKey = apiKey;
         this.searchEngineId = searchEngineId;
@@ -84,7 +83,7 @@ public class GoogleWebSearch {
                     if (!isRelevant(query, title, snippet, link)) {
                         continue;
                     }
-                    // асинхронно?
+
                     futures.add(CompletableFuture.supplyAsync(() ->
                     {
                         String content = fetchMainContent(link);
@@ -94,7 +93,7 @@ public class GoogleWebSearch {
                         return null;
                     }, executor));
                 }
-                // надо собрать результаты
+
                 return futures.stream()
                         .map(CompletableFuture::join)
                         .filter(Objects::nonNull)
@@ -118,7 +117,7 @@ public class GoogleWebSearch {
         String l = link.toLowerCase();
 
         for (String word : q.split("\\s+")) {
-            if (word.length() < 3) continue; // игнорируем короткие слова
+            if (word.length() < 3) continue;
             if (isIgnoredWord(word)) continue;
             if (t.contains(word) || s.contains(word) || l.contains(word)) {
                 return true;
@@ -133,7 +132,7 @@ public class GoogleWebSearch {
         }
         String[] words = query.toLowerCase().split("\\s+");
         int total = 0, hits = 0;
-        for(String w: words){
+        for (String w : words) {
             if (isIgnoredWord(w) || w.length() < 3) {
                 continue;
             }
@@ -169,7 +168,7 @@ public class GoogleWebSearch {
                     .referrer("https://www.google.com")
                     .timeout(10_000)
                     .get();
-            Element connectRoot = document.selectFirst("main, article"); // eсли есть элемент main или article — берём его
+            Element connectRoot = document.selectFirst("main, article");
             if (connectRoot == null) {
                 connectRoot = document.body();
             }

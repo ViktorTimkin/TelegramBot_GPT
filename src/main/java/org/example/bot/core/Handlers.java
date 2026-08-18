@@ -16,9 +16,7 @@ import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.meta.api.objects.Message;
 import org.telegram.telegrambots.meta.api.objects.Update;
 
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.ExecutorService;
 
 /**
@@ -99,11 +97,9 @@ public class Handlers {
                 bot.sendTextMessage(chatId, text);
                 return;
             }
-            if (waiting != null) { //сначала редактируем на текст расшифровки
+            if (waiting != null) {
                 bot.editTextMessage(chatId, "📝 Расшифровка: " + text, waiting.getMessageId());
             }
-
-            // специально для погоды
             Category category = RequestClassifier.classify(text);
             if (category == Category.WEATHER) {
                 handleText(chatId, text, waiting);
@@ -115,13 +111,10 @@ public class Handlers {
                 bot.editTextMessage(chatId, result, waiting.getMessageId());
                 return;
             }
-
-            //дальше обычный текстовый запрос
             String response = bot.generateResponse(text);
-            if (waiting != null) { //затем просим гпт дать ответ и снова редактируем
+            if (waiting != null) {
                 bot.editTextMessage(chatId, response, waiting.getMessageId());
             }
-
         } catch (Exception e) {
             handleError(chatId, e);
         }
@@ -139,7 +132,6 @@ public class Handlers {
             if (category == Category.WEATHER) {
                 executor.submit(() -> {
                     try {
-                        // извлекаем название населённого пункта через GPT
                         WeatherRequest request = extractor.extractLocation(text);
                         if (request.location() == null || request.location().isBlank()) {
                             bot.editTextMessage(chatId,
@@ -148,7 +140,6 @@ public class Handlers {
                             return;
                         }
                         WeatherPeriod period = detectWeatherPeriod(text);
-                        // получаем прогноз
                         String rawForecastJson = weatherService.getWeatherForecast(request.location(), period);
                         if (rawForecastJson == null || rawForecastJson.isBlank()) {
                             bot.editTextMessage(chatId,
@@ -156,18 +147,15 @@ public class Handlers {
                                     waiting.getMessageId());
                             return;
                         }
-                        // передаём данные в OpenAi
                         String prettyForecast = bot.generateWeatherResponse(request.location(), rawForecastJson);
                         if (prettyForecast == null || prettyForecast.isBlank()) {
                             prettyForecast = "Не удалось сформировать ответ о погоде для " + request.location();
                         }
-                        // отправляем результат пользователю
                         bot.editTextMessage(chatId, prettyForecast, waiting.getMessageId());
                     } catch (Exception e) {
                         handleError(chatId, e);
                     }
                 });
-                // Гуглить
             } else if (category == Category.ACTUAL_SEARCH) {
                 List<SearchResult> searchResults = googleWebSearch.search(text);
                 String result = bot.generateResponseWithSearch(text, searchResults);
@@ -193,9 +181,8 @@ public class Handlers {
         if (lower.contains("неделя") || lower.contains("на неделю") || lower.contains("на выходные")) {
             return WeatherPeriod.THIS_WEEK;
         }
-        return WeatherPeriod.THIS_WEEK; // По умолчанию
+        return WeatherPeriod.THIS_WEEK;
     }
-
 
     /**
      * Обрабатывает ошибку, возникшую во время обработки запроса.
@@ -206,11 +193,9 @@ public class Handlers {
      */
     private void handleError(Long chatId, Exception e) {
         if (e instanceof OpenAiServiceException) {
-            // Ошибка связана с OpenAI
             logger.warn("Проблема с OpenAI API: {}", e.getMessage());
             bot.sendTextMessage(chatId, "Сейчас не удаётся получить ответ от OpenAI. Попробуйте чуть позже");
         } else {
-            // любая другая ошибка (внутренние баги, неожиданные исключения)
             logger.error("Неожиданная ошибка при обработке запроса", e);
             bot.sendTextMessage(chatId,
                     "Произошла внутренняя ошибка. Попробуйте позже.");

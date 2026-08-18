@@ -4,7 +4,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import okhttp3.Request;
 
 import java.io.IOException;
-import java.util.*;
+import java.util.Set;
+import java.util.Map;
+import java.util.List;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -72,7 +74,7 @@ public class WeatherLocationExtractor {
                     """.formatted(userText);
 
             ObjectNode userMessage = OpenAiRequestBuilder.buildUserMessage(prompt);
-            ObjectNode bodyJson = OpenAiRequestBuilder.buildChatRequest("gpt-5.2-nano", List.of(userMessage));// прошлая gpt-5-mini
+            ObjectNode bodyJson = OpenAiRequestBuilder.buildChatRequest("gpt-5.2-nano", List.of(userMessage));
 
             Request request = OpenAiRequestBuilder.buildOkHttpRequest(bodyJson, ApiConfig.getKeyOpenAi().get(0));
 

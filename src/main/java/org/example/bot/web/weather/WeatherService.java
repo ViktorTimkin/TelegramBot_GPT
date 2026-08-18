@@ -63,12 +63,10 @@ public class WeatherService {
             if (!response.isSuccessful()) {
                 return null;
             }
-
             JSONArray array = new JSONArray(response.body().string());
             if (array.isEmpty()) {
                 return null;
             }
-
             JSONObject object = array.getJSONObject(0);
             double lat = Double.parseDouble(object.getString("lat"));
             double lon = Double.parseDouble(object.getString("lon"));
@@ -111,11 +109,11 @@ public class WeatherService {
             int startIndex = switch (period) {
                 case TODAY -> 0;
                 case TOMORROW -> 1;
-                case THIS_WEEK -> 0; // прогноз сегодня и далее ->
+                case THIS_WEEK -> 0;
             };
             int endIndex = switch (period) {
                 case TODAY, TOMORROW -> startIndex + 1;
-                case THIS_WEEK -> Math.min(dates.length(), 5); // на 5 дней
+                case THIS_WEEK -> Math.min(dates.length(), 5);
             };
 
             JSONArray result = new JSONArray();
@@ -130,7 +128,6 @@ public class WeatherService {
                 result.put(day);
             }
 
-            // возвращаем JSON строку
             JSONObject output = new JSONObject();
             output.put("location", location);
             output.put("forecast", result);

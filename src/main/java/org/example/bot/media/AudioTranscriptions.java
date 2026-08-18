@@ -54,7 +54,6 @@ public class AudioTranscriptions {
             if (!update.hasMessage() || !update.getMessage().hasVoice()) {
                 return "Сообщение не содержит голосового сообщения.";
             }
-
             Message message = update.getMessage();
             VoiceData oggData = downloadVoice(message);
 
@@ -107,7 +106,6 @@ public class AudioTranscriptions {
              ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
 
             grabber = new FFmpegFrameGrabber(bais);
-            // формат .ogg обычно Opus/OGG; явное указание помогает
             grabber.setFormat("ogg");
             grabber.start();
 
@@ -130,6 +128,7 @@ public class AudioTranscriptions {
             safeStop(recorder, grabber);
         }
     }
+
     /**
      * Безопасно останавливает и освобождает ресурсы FFmpegFrameRecorder и FFmpegFrameGrabber.
      * Этот метод предназначен для вызова в блоке finally, чтобы гарантировать
@@ -176,7 +175,7 @@ public class AudioTranscriptions {
                 .setType(MultipartBody.FORM)
                 .addFormDataPart("file", filename, body)
                 .addFormDataPart("model", "whisper-1")
-                .addFormDataPart("language", "ru") // жёсткое определение языка, можно убрать если будут проблемы
+                .addFormDataPart("language", "ru")
                 .addFormDataPart("response_format", "json")
                 .build();
 

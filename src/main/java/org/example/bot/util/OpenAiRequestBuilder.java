@@ -65,6 +65,7 @@ public class OpenAiRequestBuilder {
     /**
      *
      * готовый {@link Request} для OpenAI API.
+     *
      * @param bodyJson JSON-объект запроса
      * @param apiKey   ключ OpenAI
      * @return объект {@link Request}
@@ -95,7 +96,7 @@ public class OpenAiRequestBuilder {
         for (String content : contents) {
             messages.add(buildUserMessage(content));
         }
-        return buildChatRequest("gpt-5.2-chat-latest", messages); // прошлая gpt-5
+        return buildChatRequest("gpt-5.2-chat-latest", messages);
     }
 
     /**
@@ -110,6 +111,6 @@ public class OpenAiRequestBuilder {
         List<ObjectNode> messages = new ArrayList<>();
         messages.add(buildSystemMessage(systemMessage));
         messages.add(buildUserMessage(userMessage));
-        return buildChatRequest("gpt-5.2-chat-latest", messages); // прошлая gpt-5
+        return buildChatRequest("gpt-5.2-chat-latest", messages);
     }
 }
