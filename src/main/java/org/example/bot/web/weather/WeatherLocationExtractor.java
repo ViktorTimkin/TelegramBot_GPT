@@ -13,6 +13,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import okhttp3.Response;
 import org.example.bot.config.ApiConfig;
 import org.example.bot.util.OpenAiRequestBuilder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import static org.example.bot.util.HttpClientProvider.COMMON_HTTP_CLIENT;
 
@@ -23,8 +25,8 @@ import static org.example.bot.util.HttpClientProvider.COMMON_HTTP_CLIENT;
  */
 public class WeatherLocationExtractor {
     private final ObjectMapper objectMapper = new ObjectMapper();
-
-    Map<String, Set<String>> LOCATION_DICTIONARY = Map.of(
+    private static final Logger logger = LoggerFactory.getLogger(WeatherLocationExtractor.class);
+    private static final Map<String, Set<String>> LOCATION_DICTIONARY = Map.of(
             "Москва", Set.of("москва", "москве", "москву", "москвой", "о москве", "в москве", "из москвы"),
             "Санкт-Петербург", Set.of("петербург", "санкт-петербург", "в петербурге", "из петербурга"),
             "Самара", Set.of("самара", "самаре", "самару", "из самары", "в самаре"),
@@ -95,7 +97,7 @@ public class WeatherLocationExtractor {
                 return new WeatherRequest(location, null);
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Ошибка при определении местоположения", e);
             return new WeatherRequest(null, null);
         }
     }

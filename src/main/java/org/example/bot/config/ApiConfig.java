@@ -20,11 +20,11 @@ public class ApiConfig {
         String filename = "application-" + profile + ".properties";
         try (InputStream input = ApiConfig.class.getClassLoader().getResourceAsStream(filename)) {
             if (input == null) {
-                throw new RuntimeException("Файл конфигурации 'application-dev.properties' не найден в classpath");
+                throw new IllegalStateException("Файл конфигурации '" + filename + "' не найден в classpath");
             }
             properties.load(input);
         } catch (IOException e) {
-            throw new RuntimeException("не удалось загрузить файл конфигурации");
+            throw new IllegalStateException("Не удалось загрузить файл конфигурации: " + filename, e);
         }
     }
 

@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Вспомогательный класс искореняющий дубликаты
+ * Вспомогательный класс для формирования запросов к OpenAI API.
  */
 public class OpenAiRequestBuilder {
 

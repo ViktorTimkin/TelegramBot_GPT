@@ -59,7 +59,7 @@ public class AudioTranscriptions {
 
             byte[] mp3Data = convertToMp3(oggData);
 
-            return transcribeWithWhisper(mp3Data, oggData.fileName().replace(".ogg", ".mp3"));
+            return transcribeWithWhisper(mp3Data, oggData.fileName().replaceFirst("\\.ogg$", ".mp3"));
 
         } catch (Exception e) {
             logger.error("Ошибка при обработке голосового сообщения", e);
