@@ -273,7 +273,7 @@ public class BotGPT extends TelegramLongPollingBot {
     private String extractContent(Response response) throws IOException {
         JsonNode json = objectMapper.readTree(response.body().string());
         if (json.has("error")) {
-            throw new OpenAiServiceException();
+            return "OpenAI API вернул ошибку: " + json.get("error").get("message").asText();
         }
         String content = json.at("/choices/0/message/content").asText(null);
         if (content == null || content.isBlank()) {

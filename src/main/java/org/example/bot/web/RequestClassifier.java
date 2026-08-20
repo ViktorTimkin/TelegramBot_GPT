@@ -13,16 +13,15 @@ public class RequestClassifier {
 
             "маршрут", "дорога", "как доехать", "расстояние", "билеты",
 
-            "новости", "события", "последние", "свежие", "актуальная", "актуальный", "актуальную"
+            "новости", "события", "последние", "свежие", "актуальная", "актуальный", "актуальную",
+
+            "курс", "доллар", "доллара", "рубля", "рублей"
     );
 
 
     private static final List<String> WEATHER_KEYWORDS = List.of(
             "погода", "погоду", "будет дождь", "будет снег", "температура", "будет ветер", "жарко", "холодно",
             "дождливо"
-    );
-    private static final List<String> CURRENCY_KEYWORDS = List.of(
-            "курс", "доллар", "доллара", "рубля", "рублей"
     );
 
     /**
@@ -35,7 +34,6 @@ public class RequestClassifier {
         String text = userText.toLowerCase();
         if (WEATHER_KEYWORDS.stream().anyMatch(text::contains)) return Category.WEATHER;
         if (ACTUAL_SEARCH.stream().anyMatch(text::contains)) return Category.ACTUAL_SEARCH;
-        if (CURRENCY_KEYWORDS.stream().anyMatch(text::contains)) return Category.CURRENCY;
         return Category.OTHER;
     }
 }
